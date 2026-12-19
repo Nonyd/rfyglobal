@@ -7,8 +7,6 @@ import { BookOpen, Check, Copy, Globe, Landmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Frequency = 'ONE_TIME' | 'MONTHLY' | 'ANNUAL'
-type Gateway = 'PAYSTACK' | 'FLUTTERWAVE' | 'PAYAZA'
-type GatewayFlags = { paystack: boolean; flutterwave: boolean; payaza: boolean }
 type BankDetails = {
   bankName?: string
   accountName?: string
@@ -18,32 +16,6 @@ type BankDetails = {
 
 const PRESET_AMOUNTS_NGN = [1000, 2500, 5000, 10000, 25000, 50000]
 const PRESET_AMOUNTS_USD = [5, 10, 25, 50, 100, 250]
-
-const GATEWAYS: {
-  id: Gateway
-  name: string
-  description: string
-  supportsRecurring: boolean
-}[] = [
-  {
-    id: 'PAYSTACK',
-    name: 'Paystack',
-    description: 'Cards, bank transfer, USSD',
-    supportsRecurring: true,
-  },
-  {
-    id: 'FLUTTERWAVE',
-    name: 'Flutterwave',
-    description: 'Cards, mobile money, bank',
-    supportsRecurring: true,
-  },
-  {
-    id: 'PAYAZA',
-    name: 'Payaza',
-    description: 'One-time payments only',
-    supportsRecurring: false,
-  },
-]
 
 function firstApiError(error: unknown): string {
   if (!error || typeof error !== 'object') return 'Failed to initialize payment'
@@ -56,27 +28,26 @@ function firstApiError(error: unknown): string {
 
 export function PartnershipClientPage({
   content,
-  gateways,
+  onlineGiving,
+  recurringGiving,
   bankDetails,
   minimumAmount,
   isTestMode,
 }: {
   content: Record<string, string>
-  gateways: GatewayFlags
+  onlineGiving: boolean
+  /** Monthly, annual and dollar gifts: Paystack's own account only. */
+  recurringGiving: boolean
   bankDetails: BankDetails
   minimumAmount: number
   isTestMode: boolean
 }) {
-  const enabledGateways = GATEWAYS.filter((gw) =>
-    gw.id === 'PAYSTACK' ? gateways.paystack : gw.id === 'FLUTTERWAVE' ? gateways.flutterwave : gateways.payaza
-  )
   const [frequency, setFrequency] = useState<Frequency>('ONE_TIME')
   const [currency, setCurrency] = useState<'NGN' | 'USD'>('NGN')
   const [amount, setAmount] = useState<number>(5000)
   const [customAmount, setCustomAmount] = useState('')
   const [donorName, setDonorName] = useState('')
   const [donorEmail, setDonorEmail] = useState('')
-  const [gateway, setGateway] = useState<Gateway>((enabledGateways[0]?.id ?? 'PAYSTACK') as Gateway)
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
   const [paystackUsdEnabled, setPaystackUsdEnabled] = useState(false)
@@ -85,10 +56,10 @@ export function PartnershipClientPage({
     fetch('/api/payments/settings')
       .then((r) => r.json())
       .then((data: { usdEnabled?: boolean }) => {
-        setPaystackUsdEnabled(data.usdEnabled === true)
+        setPaystackUsdEnabled(recurringGiving && data.usdEnabled === true)
       })
       .catch(() => {})
-  }, [])
+  }, [recurringGiving])
 
   useEffect(() => {
     if (!paystackUsdEnabled && currency === 'USD') {
@@ -111,71 +82,44 @@ export function PartnershipClientPage({
       return
     }
     const minOk =
-      gateway === 'PAYSTACK' && currency === 'USD'
+      currency === 'USD'
         ? activeAmount >= 1
         : activeAmount >= minimumAmount
     if (!activeAmount || Number.isNaN(activeAmount) || !minOk) {
       toast.error(
-        gateway === 'PAYSTACK' && currency === 'USD'
+        currency === 'USD'
           ? 'Minimum gift is $1'
           : `Minimum gift is ₦${minimumAmount.toLocaleString()}`
       )
       return
     }
-    if (enabledGateways.length === 0) {
+    if (!onlineGiving) {
       toast.error('Online giving is currently unavailable')
       return
     }
-    if (gateway === 'PAYAZA' && frequency !== 'ONE_TIME') {
-      toast.error(
-        'Payaza supports one-time gifts only. Please select Paystack or Flutterwave for recurring giving.'
-      )
-      return
-    }
-
     setLoading(true)
     try {
-      if (gateway === 'PAYSTACK') {
-        const freqMap: Record<Frequency, 'one_time' | 'monthly' | 'annual'> = {
-          ONE_TIME: 'one_time',
-          MONTHLY: 'monthly',
-          ANNUAL: 'annual',
-        }
-        const smallest = Math.round(activeAmount * 100)
-        const res = await fetch('/api/payments/initiate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: donorEmail.trim(),
-            name: donorName.trim(),
-            amount: smallest,
-            currency,
-            frequency: freqMap[frequency],
-            type: 'partnership',
-            callbackUrl: `${window.location.origin}/partner/verify`,
-          }),
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : firstApiError(data.error))
-        if (data.authorizationUrl) window.location.href = data.authorizationUrl as string
-        return
+      const freqMap: Record<Frequency, 'one_time' | 'monthly' | 'annual'> = {
+        ONE_TIME: 'one_time',
+        MONTHLY: 'monthly',
+        ANNUAL: 'annual',
       }
-
+      const smallest = Math.round(activeAmount * 100)
       const res = await fetch('/api/payments/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: activeAmount,
-          currency: 'NGN',
-          donorName: donorName.trim(),
-          donorEmail: donorEmail.trim(),
-          gateway,
-          frequency,
+          email: donorEmail.trim(),
+          name: donorName.trim(),
+          amount: smallest,
+          currency,
+          frequency: freqMap[frequency],
+          type: 'partnership',
+          callbackUrl: `${window.location.origin}/partner/verify`,
         }),
       })
-
       const data = await res.json()
-      if (!res.ok) throw new Error(firstApiError(data.error))
+      if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : firstApiError(data.error))
       if (data.authorizationUrl) window.location.href = data.authorizationUrl as string
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong')
@@ -273,59 +217,54 @@ export function PartnershipClientPage({
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="space-y-8">
-            {gateway === 'PAYSTACK' ? (
-              <div>
-                <p className="mb-3 font-body text-xs uppercase tracking-widest text-text-muted">Currency</p>
-                <div className="flex">
+            <div>
+              <p className="mb-3 font-body text-xs uppercase tracking-widest text-text-muted">Currency</p>
+              <div className="flex">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrency('NGN')
+                    setAmount(5000)
+                    setCustomAmount('')
+                  }}
+                  className={cn(
+                    'flex-1 py-3 text-sm font-body tracking-wide border transition-all',
+                    currency === 'NGN'
+                      ? 'border-crimson bg-crimson text-white'
+                      : 'border-theme text-text-secondary hover:border-crimson/40 hover:text-text-primary'
+                  )}
+                >
+                  ₦ Naira
+                </button>
+                {paystackUsdEnabled ? (
                   <button
                     type="button"
                     onClick={() => {
-                      setCurrency('NGN')
-                      setAmount(5000)
+                      setCurrency('USD')
+                      setAmount(25)
                       setCustomAmount('')
                     }}
                     className={cn(
                       'flex-1 py-3 text-sm font-body tracking-wide border transition-all',
-                      currency === 'NGN'
+                      currency === 'USD'
                         ? 'border-crimson bg-crimson text-white'
                         : 'border-theme text-text-secondary hover:border-crimson/40 hover:text-text-primary'
                     )}
                   >
-                    ₦ Naira
+                    $ Dollar
                   </button>
-                  {paystackUsdEnabled ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCurrency('USD')
-                        setAmount(25)
-                        setCustomAmount('')
-                      }}
-                      className={cn(
-                        'flex-1 py-3 text-sm font-body tracking-wide border transition-all',
-                        currency === 'USD'
-                          ? 'border-crimson bg-crimson text-white'
-                          : 'border-theme text-text-secondary hover:border-crimson/40 hover:text-text-primary'
-                      )}
-                    >
-                      $ Dollar
-                    </button>
-                  ) : null}
-                </div>
+                ) : null}
               </div>
-            ) : null}
+            </div>
 
             <div>
               <p className="mb-3 font-body text-xs uppercase tracking-widest text-text-muted">Giving Frequency</p>
               <div className="flex">
-                {(['ONE_TIME', 'MONTHLY', 'ANNUAL'] as Frequency[]).map((f) => (
+                {((recurringGiving ? ['ONE_TIME', 'MONTHLY', 'ANNUAL'] : ['ONE_TIME']) as Frequency[]).map((f) => (
                   <button
                     key={f}
                     type="button"
-                    onClick={() => {
-                      setFrequency(f)
-                      if (f !== 'ONE_TIME' && gateway === 'PAYAZA') setGateway('PAYSTACK')
-                    }}
+                    onClick={() => setFrequency(f)}
                     className={cn(
                       'flex-1 py-3 text-sm font-body tracking-wide border transition-all',
                       frequency === f
@@ -382,12 +321,6 @@ export function PartnershipClientPage({
                 />
               </div>
             </div>
-
-            {frequency !== 'ONE_TIME' && (
-              <p className="font-body text-xs text-text-muted">
-                * Payaza supports one-time gifts only. For recurring giving, use Paystack or Flutterwave.
-              </p>
-            )}
           </div>
 
           <div className="space-y-6">
@@ -416,51 +349,9 @@ export function PartnershipClientPage({
               />
             </div>
 
-            <div>
-              <p className="mb-3 font-body text-xs uppercase tracking-widest text-text-muted">Payment Method</p>
-              <div className="space-y-2">
-                {enabledGateways.map((gw) => {
-                  const disabled = frequency !== 'ONE_TIME' && !gw.supportsRecurring
-                  return (
-                    <button
-                      key={gw.id}
-                      type="button"
-                      onClick={() => {
-                        if (disabled) return
-                        setGateway(gw.id)
-                        if (gw.id !== 'PAYSTACK') setCurrency('NGN')
-                      }}
-                      disabled={disabled}
-                      className={cn(
-                        'w-full flex items-center justify-between p-4 border transition-all text-left',
-                        gateway === gw.id && !disabled
-                          ? 'border-crimson bg-crimson/5'
-                          : disabled
-                            ? 'cursor-not-allowed border-border/40 opacity-40'
-                            : 'border-theme hover:border-crimson/35'
-                      )}
-                    >
-                      <div>
-                        <p
-                          className={cn(
-                            'font-body text-sm font-medium',
-                            gateway === gw.id && !disabled ? 'text-crimson' : 'text-text-primary'
-                          )}
-                        >
-                          {gw.name}
-                        </p>
-                        <p className="mt-0.5 font-body text-xs text-text-muted">{gw.description}</p>
-                      </div>
-                      {gw.supportsRecurring && (
-                        <span className="text-[10px] px-2 py-0.5 bg-crimson/10 text-crimson/70 font-body tracking-wide">
-                          Recurring ✓
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            <p className="font-body text-xs text-text-muted">
+              Paid securely through Paystack: cards, bank transfer, USSD.
+            </p>
 
             <button
               type="button"
@@ -470,8 +361,8 @@ export function PartnershipClientPage({
             >
               {loading
                 ? 'Processing…'
-                : `Give ${gateway === 'PAYSTACK' && currency === 'USD' ? '$' : '₦'}${
-                    gateway === 'PAYSTACK' && currency === 'USD'
+                : `Give ${currency === 'USD' ? '$' : '₦'}${
+                    currency === 'USD'
                       ? (activeAmount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
                       : (activeAmount || 0).toLocaleString()
                   } ${frequency === 'MONTHLY' ? '/ month' : frequency === 'ANNUAL' ? '/ year' : ''}`}

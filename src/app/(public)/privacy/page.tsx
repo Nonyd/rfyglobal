@@ -117,8 +117,8 @@ export default function PrivacyPolicyPage() {
           <section>
             <h2 className="font-display text-snow text-2xl mb-4">6. Third-Party Services</h2>
             <p className="font-body text-mist leading-relaxed">
-              We use the following third-party services which have their own privacy policies: Brevo (email delivery),
-              Paystack, Flutterwave, and Payaza (payment processing).
+              We use the following third-party services which have their own privacy policies: Brevo (email delivery)
+              and Paystack (payment processing).
               We encourage you to review their respective privacy policies.
             </p>
           </section>

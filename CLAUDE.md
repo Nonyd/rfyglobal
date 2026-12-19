@@ -2,7 +2,7 @@
 
 Ministry/community platform for Room For You, linked from yadahworld.com's header nav. Built and
 maintained by SonsHub Media. Members, events + registration, gallery, blog/study/scripture, prayer &
-testimonies, live chat, giving (Paystack/Flutterwave/Payaza), automated special-date emails, admin broadcasts,
+testimonies, live chat, giving (Paystack), automated special-date emails, admin broadcasts,
 YouTube "Past Editions" archive (`/live`).
 
 `doc/*.md` are historical Cursor prompts, not specs. The code and `git log` are the truth.
@@ -51,7 +51,8 @@ YouTube "Past Editions" archive (`/live`).
 
 ## Payment Hub (off until switched on in Admin → Integrations)
 SonsHub's hub (`sonshub-pay`) takes one-time naira gifts and event fees and splits them to RFY's bank. Monthly and annual
-plans, dollars, Flutterwave and Payaza don't use it. `SONSHUB_PAY_URL` in `.env` (on the VPS: `http://127.0.0.1:3040`).
+plans and dollars stay on Paystack directly, so its keys stay saved. Flutterwave and Payaza were removed in December 2026,
+never used; their `PaymentGateway` enum values stay because dropping them needs a risky schema change. `SONSHUB_PAY_URL` in `.env` (on the VPS: `http://127.0.0.1:3040`).
 - `src/lib/payments/hub.ts` starts and checks; `POST /api/webhooks/sonshub-pay` hears back; `settle-hub.ts` checks the amount.
 - `src/lib/payments/finalize.ts` is the one place a paid gift or event registration is recorded. The browser and webhooks both call it.
 - Records started on the hub have `meta.via = "hub"` and are always checked there, even after switching it off.

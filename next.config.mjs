@@ -4,7 +4,6 @@ const CSP = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline'
     https://js.paystack.co
-    https://checkout.flutterwave.com
     https://static.cloudflareinsights.com
     https://editor.unlayer.com
     https://unlayer.com;
@@ -23,15 +22,11 @@ const CSP = `
     https://www.youtube-nocookie.com
     https://player.vimeo.com
     https://checkout.paystack.com
-    https://checkout.flutterwave.com
-    https://checkout.payaza.africa
     https://editor.unlayer.com
     https://unlayer.com;
   connect-src 'self'
     https://rfyglobal.org
     https://api.paystack.co
-    https://api.flutterwave.com
-    https://api.payaza.africa
     https://fonts.gstatic.com
     https://api.fontshare.com
     https://static.cloudflareinsights.com

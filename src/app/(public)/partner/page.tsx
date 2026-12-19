@@ -3,12 +3,11 @@ import { PartnershipClientPage } from '@/components/partnership/PartnershipClien
 import { getContentMany } from '@/lib/content'
 import {
   getBankTransferCredentials,
-  getFlutterwaveCredentials,
-  getPayazaCredentials,
   getMinimumGiftSettings,
   getPaystackCredentials,
 } from '@/lib/credentials'
 import type { Metadata } from 'next'
+import { hubIsOn } from '@/lib/payments/hub'
 import { DEFAULT_OG_IMAGE } from '@/lib/seo'
 
 export const metadata: Metadata = {
@@ -35,7 +34,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function PartnerPage() {
-  const [content, paystack, flutterwave, payaza, bank, settings] = await Promise.all([
+  const [content, paystack, hubOn, bank, settings] = await Promise.all([
     getContentMany([
     'partnership.hero.headline',
     'partnership.hero.subtext',
@@ -52,28 +51,21 @@ export default async function PartnerPage() {
     'partnership.bank.contactEmail',
     ]),
     getPaystackCredentials(),
-    getFlutterwaveCredentials(),
-    getPayazaCredentials(),
+    hubIsOn(),
     getBankTransferCredentials(),
     getMinimumGiftSettings(),
   ])
-  const isTestMode =
-    (paystack?.isActive && paystack?.mode === 'test') ||
-    (flutterwave?.isActive && flutterwave?.mode === 'test') ||
-    (payaza?.isActive && payaza?.mode === 'test')
+  const paystackOn = paystack?.isActive ?? false
 
   return (
     <PublicPageShell mainClassName="pb-0">
       <PartnershipClientPage
         content={content}
-        gateways={{
-          paystack: paystack?.isActive ?? false,
-          flutterwave: flutterwave?.isActive ?? false,
-          payaza: payaza?.isActive ?? false,
-        }}
+        onlineGiving={paystackOn || hubOn}
+        recurringGiving={paystackOn}
         bankDetails={bank ?? null}
         minimumAmount={settings?.minimumGiftAmount ?? 100}
-        isTestMode={Boolean(isTestMode)}
+        isTestMode={paystackOn && paystack?.mode === 'test'}
       />
     </PublicPageShell>
   )

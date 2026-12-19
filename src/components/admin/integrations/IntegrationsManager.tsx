@@ -36,7 +36,7 @@ const SERVICES: ServiceConfig[] = [
   {
     id: 'paystack',
     name: 'Paystack',
-    description: 'Nigerian payment gateway - cards, bank transfer, USSD',
+    description: 'Takes all gifts until the Payment Hub above is on. After that, only monthly, annual and dollar gifts.',
     color: '#00C3F7',
     fields: [
       { key: 'publicKey', label: 'Public Key', type: 'text', placeholder: 'pk_live_...' },
@@ -44,29 +44,6 @@ const SERVICES: ServiceConfig[] = [
       { key: 'webhookSecret', label: 'Webhook Secret', type: 'password' },
       { key: 'monthlyPlanCode', label: 'Monthly Plan Code', type: 'text', placeholder: 'PLN_...' },
       { key: 'annualPlanCode', label: 'Annual Plan Code', type: 'text', placeholder: 'PLN_...' },
-    ],
-  },
-  {
-    id: 'flutterwave',
-    name: 'Flutterwave',
-    description: 'Pan-African payment gateway - cards, mobile money, bank',
-    color: '#F5A623',
-    fields: [
-      { key: 'publicKey', label: 'Public Key', type: 'text', placeholder: 'FLWPUBK_TEST-...' },
-      { key: 'secretKey', label: 'Secret Key', type: 'password', placeholder: 'FLWSECK_TEST-...' },
-      { key: 'webhookSecret', label: 'Webhook Secret Hash', type: 'password' },
-      { key: 'monthlyPlanId', label: 'Monthly Plan ID', type: 'text' },
-      { key: 'annualPlanId', label: 'Annual Plan ID', type: 'text' },
-    ],
-  },
-  {
-    id: 'payaza',
-    name: 'Payaza',
-    description: 'One-time payments (no recurring)',
-    color: '#6C63FF',
-    fields: [
-      { key: 'publicKey', label: 'Public Key', type: 'text' },
-      { key: 'secretKey', label: 'Secret Key', type: 'password' },
     ],
   },
   {
@@ -111,7 +88,7 @@ const SERVICES: ServiceConfig[] = [
     fields: [{ key: 'minimumGiftAmount', label: 'Minimum Gift Amount (Naira)', type: 'text' }],
   },
 ]
-const PAYMENT_SERVICE_IDS = ['paystack', 'flutterwave', 'payaza']
+const PAYMENT_SERVICE_IDS = ['paystack']
 
 export type YoutubeLiveSettings = {
   apiKey: string

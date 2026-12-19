@@ -106,11 +106,11 @@ export async function POST() {
       await db.givingRecord.createMany({
         data: [
           { donorName: 'Chioma Okafor', donorEmail: 'chioma@email.com', amount: 10000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PSK-DEMO-001', status: 'SUCCESS', meta: { frequency: 'ONE_TIME' } },
-          { donorName: 'Emmanuel Adeyemi', donorEmail: 'emma@email.com', amount: 5000, currency: 'NGN', gateway: 'FLUTTERWAVE', reference: 'FLW-DEMO-002', status: 'SUCCESS', meta: { frequency: 'MONTHLY' } },
+          { donorName: 'Emmanuel Adeyemi', donorEmail: 'emma@email.com', amount: 5000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'FLW-DEMO-002', status: 'SUCCESS', meta: { frequency: 'MONTHLY' } },
           { donorName: 'David Fashola', donorEmail: 'david@email.com', amount: 25000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PSK-DEMO-003', status: 'SUCCESS', meta: { frequency: 'MONTHLY' } },
-          { donorName: 'Grace Eze', donorEmail: 'grace@email.com', amount: 2500, currency: 'NGN', gateway: 'PAYAZA', reference: 'PAZ-DEMO-004', status: 'SUCCESS', meta: { frequency: 'ONE_TIME' } },
+          { donorName: 'Grace Eze', donorEmail: 'grace@email.com', amount: 2500, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PAZ-DEMO-004', status: 'SUCCESS', meta: { frequency: 'ONE_TIME' } },
           { donorName: 'Anonymous', donorEmail: null, amount: 50000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PSK-DEMO-005', status: 'SUCCESS', meta: { frequency: 'ONE_TIME' } },
-          { donorName: 'Samuel Idowu', donorEmail: 'samuel@email.com', amount: 10000, currency: 'NGN', gateway: 'FLUTTERWAVE', reference: 'FLW-DEMO-006', status: 'SUCCESS', meta: { frequency: 'ANNUAL' } },
+          { donorName: 'Samuel Idowu', donorEmail: 'samuel@email.com', amount: 10000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'FLW-DEMO-006', status: 'SUCCESS', meta: { frequency: 'ANNUAL' } },
           { donorName: 'Ruth Okonkwo', donorEmail: 'ruth@email.com', amount: 1000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PSK-DEMO-007', status: 'SUCCESS', meta: { frequency: 'ONE_TIME' } },
           { donorName: 'Philip Osei', donorEmail: 'philip@email.com', amount: 5000, currency: 'NGN', gateway: 'PAYSTACK', reference: 'PSK-DEMO-008', status: 'PENDING', meta: { frequency: 'ONE_TIME' } },
         ],

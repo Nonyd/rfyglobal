@@ -12,23 +12,6 @@ export interface PaystackCredentials {
   mode: 'test' | 'live'
 }
 
-export interface FlutterwaveCredentials {
-  secretKey: string
-  publicKey: string
-  webhookSecret: string
-  monthlyPlanId: string
-  annualPlanId: string
-  isActive: boolean
-  mode: 'test' | 'live'
-}
-
-export interface PayazaCredentials {
-  secretKey: string
-  publicKey: string
-  isActive: boolean
-  mode: 'test' | 'live'
-}
-
 export interface SonshubPayCredentials {
   apiKey: string
   webhookSecret: string
@@ -78,10 +61,6 @@ async function fetchCredential<T>(service: string): Promise<T | null> {
 }
 
 export const getPaystackCredentials = cache(() => fetchCredential<PaystackCredentials>('paystack'))
-export const getFlutterwaveCredentials = cache(() =>
-  fetchCredential<FlutterwaveCredentials>('flutterwave')
-)
-export const getPayazaCredentials = cache(() => fetchCredential<PayazaCredentials>('payaza'))
 export const getSonshubPayCredentials = cache(() => fetchCredential<SonshubPayCredentials>('sonshubPay'))
 export const getBankTransferCredentials = cache(() =>
   fetchCredential<BankTransferCredentials>('bankTransfer')
