@@ -132,7 +132,7 @@ export function IntegrationsManager({
     Object.fromEntries(SERVICES.map((service) => [service.id, Boolean(initialData[service.id]?.isActive ?? service.id !== 'sonshubPay')]))
   )
   const [saving, setSaving] = useState<string | null>(null)
-  const [paymentSettings, setPaymentSettings] = useState({ usdEnabled: false })
+  const [paymentSettings, setPaymentSettings] = useState({ usdEnabled: false, rollapayEnabled: false })
   const [savingPaymentSettings, setSavingPaymentSettings] = useState(false)
   const [youtubeSettings, setYoutubeSettings] = useState<YoutubeLiveSettings>(initialYoutube)
   const [savingYoutube, setSavingYoutube] = useState(false)
@@ -140,9 +140,9 @@ export function IntegrationsManager({
 
   useEffect(() => {
     adminFetch('/api/admin/payment-settings')
-      .then((r) => (r.ok ? r.json() : { usdEnabled: false }))
-      .then((data: { usdEnabled?: boolean }) =>
-        setPaymentSettings({ usdEnabled: data.usdEnabled === true }),
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data: { usdEnabled?: boolean; rollapayEnabled?: boolean }) =>
+        setPaymentSettings({ usdEnabled: data.usdEnabled === true, rollapayEnabled: data.rollapayEnabled === true }),
       )
       .catch(() => {})
   }, [])
@@ -201,8 +201,8 @@ export function IntegrationsManager({
     }
   }
 
-  const savePaymentSetting = async (key: 'usdEnabled', value: boolean) => {
-    const prev = paymentSettings.usdEnabled
+  const savePaymentSetting = async (key: 'usdEnabled' | 'rollapayEnabled', value: boolean) => {
+    const prev = paymentSettings[key]
     setSavingPaymentSettings(true)
     setPaymentSettings((p) => ({ ...p, [key]: value }))
     try {
@@ -322,6 +322,31 @@ export function IntegrationsManager({
             size="sm"
             disabled={savingPaymentSettings}
             aria-label="USD Payments"
+          />
+        </div>
+
+        <div
+          className="flex items-start justify-between gap-4 border-t py-4"
+          style={{ borderColor: 'var(--a-border)' }}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-body text-sm font-medium" style={{ color: 'var(--a-text)' }}>
+              RollaPay for one-time naira payments
+            </p>
+            <p
+              className="mt-1 font-body text-xs leading-relaxed"
+              style={{ color: 'var(--a-text-muted)' }}
+            >
+              People pay on our own page: a one-time account number first, or card. Monthly, annual and dollar gifts stay
+              on Paystack. Needs the Payment Hub on, with a default RollaPay split code for Room For You set there.
+            </p>
+          </div>
+          <AdminToggle
+            checked={paymentSettings.rollapayEnabled}
+            onChange={(val) => void savePaymentSetting('rollapayEnabled', val)}
+            size="sm"
+            disabled={savingPaymentSettings}
+            aria-label="RollaPay for one-time naira payments"
           />
         </div>
       </div>

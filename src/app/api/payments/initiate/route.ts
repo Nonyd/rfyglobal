@@ -90,7 +90,11 @@ async function handlePhasePaystackInitiate(
     draftId,
     metadata,
     callbackUrl: rawCallback,
+    method,
   } = input
+  // RollaPay can't charge a saved card, so monthly and annual gifts stay on Paystack.
+  const gateway = viaHub && globalPayment.rollapayEnabled && frequency === 'one_time' ? 'ROLLAPAY' : 'PAYSTACK'
+  let donePath = '/payments/done'
 
   const settings = await getMinimumGiftSettings()
   const minimumNgnMajor = settings?.minimumGiftAmount ?? 100
@@ -146,6 +150,7 @@ async function handlePhasePaystackInitiate(
 
     const slug = event.slug ?? event.id
     callbackUrl = rawCallback ?? `${appUrl}/events/${slug}/verify`
+    donePath += `/events/${slug}`
 
     metaPayload = {
       ...metaPayload,
@@ -158,11 +163,13 @@ async function handlePhasePaystackInitiate(
     if (viaHub) {
       const payment = await startHubPayment({
         orderId: draftId ?? `gift-${Date.now()}`,
+        gateway,
+        transfer: gateway === 'ROLLAPAY' && method === 'transfer',
         amountMinor: amount,
         email,
         name,
         description: type === 'event' ? 'Room For You event registration' : 'Room For You partnership gift',
-        returnUrl: callbackUrl,
+        returnUrl: gateway === 'ROLLAPAY' && method === 'card' ? `${appUrl}${donePath}` : callbackUrl,
         ...(type === 'partnership' && frequency !== 'one_time' ? { recurring: frequency } : {}),
         metadata: Object.fromEntries(
           Object.entries(metaPayload)
@@ -178,12 +185,17 @@ async function handlePhasePaystackInitiate(
           donorEmail: email,
           amount: amount / 100,
           currency,
-          gateway: 'PAYSTACK',
+          gateway,
           status: 'PENDING',
           meta: { via: 'hub', frequency, givingType: type, ...(payment.subscriptionId ? { subscriptionId: payment.subscriptionId } : {}), ...(draftId ? { draftId } : {}), ...(eventId ? { eventId } : {}) },
         },
       })
-      return NextResponse.json({ authorizationUrl: payment.checkoutUrl, reference: payment.reference })
+      return NextResponse.json({
+        authorizationUrl: payment.checkoutUrl,
+        transfer: payment.transfer,
+        gateway,
+        reference: payment.reference,
+      })
     }
 
     let bodyInit: Record<string, unknown>

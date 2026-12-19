@@ -12,6 +12,8 @@ export const PhasePaystackInitiateSchema = z.object({
   draftId: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   callbackUrl: z.string().url().optional(),
+  /** How our own pay panel wants to be paid. Only counts where RollaPay is used. */
+  method: z.enum(['transfer', 'card']).optional(),
 })
 
 export type PhasePaystackInitiateInput = z.infer<typeof PhasePaystackInitiateSchema>

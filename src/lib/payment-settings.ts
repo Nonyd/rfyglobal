@@ -6,10 +6,13 @@ const PAYMENT_SETTINGS_SERVICE = 'paymentSettings'
 
 export interface GlobalPaymentSettings {
   usdEnabled: boolean
+  /** One-time naira gifts and event fees go through RollaPay on our own page. Needs the Payment Hub. */
+  rollapayEnabled: boolean
 }
 
 const DEFAULT_GLOBAL: GlobalPaymentSettings = {
   usdEnabled: false,
+  rollapayEnabled: false,
 }
 
 export async function getPaymentSettings(): Promise<GlobalPaymentSettings> {
@@ -20,10 +23,8 @@ export async function getPaymentSettings(): Promise<GlobalPaymentSettings> {
     if (!record) return DEFAULT_GLOBAL
 
     const data = JSON.parse(decrypt(record.data)) as Record<string, unknown>
-    const u = data.usdEnabled
-    return {
-      usdEnabled: u === true || u === 'true',
-    }
+    const on = (value: unknown) => value === true || value === 'true'
+    return { usdEnabled: on(data.usdEnabled), rollapayEnabled: on(data.rollapayEnabled) }
   } catch {
     return DEFAULT_GLOBAL
   }
@@ -46,6 +47,9 @@ export async function savePaymentSettings(partial: Partial<GlobalPaymentSettings
 
   if (partial.usdEnabled !== undefined) {
     merged.usdEnabled = partial.usdEnabled
+  }
+  if (partial.rollapayEnabled !== undefined) {
+    merged.rollapayEnabled = partial.rollapayEnabled
   }
 
   const encrypted = encrypt(JSON.stringify(merged))

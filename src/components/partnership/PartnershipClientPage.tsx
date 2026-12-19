@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import type { LucideIcon } from 'lucide-react'
 import { BookOpen, Check, Copy, Globe, Landmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { RollaPayPanel } from '@/components/payments/RollaPayPanel'
 
 type Frequency = 'ONE_TIME' | 'MONTHLY' | 'ANNUAL'
 type BankDetails = {
@@ -53,11 +54,19 @@ export function PartnershipClientPage({
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
   const [paystackUsdEnabled, setPaystackUsdEnabled] = useState(false)
+  const [rollapay, setRollapay] = useState(false)
+  const [order, setOrder] = useState<(Record<string, unknown> & { amount: number }) | null>(null)
+  const closePanel = useCallback(() => setOrder(null), [])
+  const paid = useCallback((reference: string) => {
+    window.location.href = `/partner/verify?reference=${encodeURIComponent(reference)}`
+  }, [])
+  const inline = rollapay && currency === 'NGN' && frequency === 'ONE_TIME'
 
   useEffect(() => {
     fetch('/api/payments/settings')
       .then((r) => r.json())
-      .then((data: { usdEnabled?: boolean }) => {
+      .then((data: { usdEnabled?: boolean; rollapay?: boolean }) => {
+        setRollapay(data.rollapay === true)
         setPaystackUsdEnabled(dollarGiving && data.usdEnabled === true)
       })
       .catch(() => {})
@@ -107,18 +116,20 @@ export function PartnershipClientPage({
         ANNUAL: 'annual',
       }
       const smallest = Math.round(activeAmount * 100)
+      const gift = {
+        email: donorEmail.trim(),
+        name: donorName.trim(),
+        amount: smallest,
+        currency,
+        frequency: freqMap[frequency],
+        type: 'partnership',
+        callbackUrl: `${window.location.origin}/partner/verify`,
+      }
+      if (inline) return setOrder(gift)
       const res = await fetch('/api/payments/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: donorEmail.trim(),
-          name: donorName.trim(),
-          amount: smallest,
-          currency,
-          frequency: freqMap[frequency],
-          type: 'partnership',
-          callbackUrl: `${window.location.origin}/partner/verify`,
-        }),
+        body: JSON.stringify(gift),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : firstApiError(data.error))
@@ -353,7 +364,9 @@ export function PartnershipClientPage({
 
             <p className="font-body text-xs text-text-muted">
               {frequency === 'ONE_TIME'
-                ? 'Paid securely through Paystack: cards, bank transfer, USSD.'
+                ? inline
+                  ? 'Paid securely through RollaPay: bank transfer or card.'
+                  : 'Paid securely through Paystack: cards, bank transfer, USSD.'
                 : `We charge your card today, then the same amount on this day every ${frequency === 'MONTHLY' ? 'month' : 'year'} until you cancel. Every receipt has a link to cancel. Card only, through Paystack.`}
             </p>
 
@@ -413,6 +426,7 @@ export function PartnershipClientPage({
           ))}
         </div>
       </section>
+      {order && <RollaPayPanel title="Your gift" order={order} onPaid={paid} onClose={closePanel} />}
     </div>
   )
 }

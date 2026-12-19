@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getSonshubPayCredentials } from '@/lib/credentials'
+import type { TransferAccount } from '@/lib/payments/inline'
 
 /**
  * SonsHub's Payment Hub (its docs/PRODUCT-API.md). It holds the gateway keys and splits each payment to Room For
@@ -16,6 +17,7 @@ export type HubPayment = {
   amountMinor: number
   currency: string
   checkoutUrl: string | null
+  transfer?: TransferAccount | null
   /** Set when this payment belongs to a monthly or annual gift. */
   subscriptionId: string | null
 }
@@ -63,6 +65,9 @@ async function call<T = HubPayment>(path: string, body?: unknown): Promise<T> {
 
 export async function startHubPayment(input: {
   orderId: string
+  gateway: 'PAYSTACK' | 'ROLLAPAY'
+  /** A one-time account number instead of a payment page. RollaPay only. */
+  transfer?: boolean
   amountMinor: number
   email: string
   name: string
@@ -70,23 +75,26 @@ export async function startHubPayment(input: {
   returnUrl: string
   recurring?: 'monthly' | 'annual'
   metadata: Record<string, string>
-}): Promise<{ reference: string; checkoutUrl: string; subscriptionId: string | null }> {
+}): Promise<{ reference: string; checkoutUrl: string | null; transfer: TransferAccount | null; subscriptionId: string | null }> {
   const creds = await getSonshubPayCredentials()
   const payment = await call('payments', {
     orderId: input.orderId,
     amountMinor: input.amountMinor,
     currency: 'NGN',
-    gateway: 'paystack',
+    gateway: input.gateway.toLowerCase(),
+    ...(input.transfer ? { method: 'bank_transfer' } : {}),
     customer: { email: input.email, name: input.name },
     description: input.description,
     returnUrl: input.returnUrl,
     ...(input.recurring ? { recurring: input.recurring } : {}),
-    // Where the money settles. Left out, the hub uses the split code set as this product's default.
-    ...(creds?.splitCode ? { splitCode: creds.splitCode } : {}),
+    // Where the money settles. Left out, the hub uses this product's default for the gateway.
+    // The saved code is Paystack's: RollaPay always uses the hub's default, and the hub refuses a payment without one.
+    ...(creds?.splitCode && input.gateway === 'PAYSTACK' ? { splitCode: creds.splitCode } : {}),
     metadata: input.metadata,
   })
-  if (!payment.checkoutUrl) throw new Error('Payment Hub: no payment page')
-  return { reference: payment.reference, checkoutUrl: payment.checkoutUrl, subscriptionId: payment.subscriptionId }
+  const transfer = payment.transfer ?? null
+  if (input.transfer ? !transfer : !payment.checkoutUrl) throw new Error('Payment Hub: no way to pay came back')
+  return { reference: payment.reference, checkoutUrl: payment.checkoutUrl, transfer, subscriptionId: payment.subscriptionId }
 }
 
 export const getHubSubscription = (id: string) => call<HubSubscription>(`subscriptions/${encodeURIComponent(id)}`)

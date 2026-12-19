@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import { RollaPayPanel } from '@/components/payments/RollaPayPanel'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 import { FormSuccessPanel } from '@/components/shared/FormSuccessPanel'
@@ -166,10 +167,21 @@ export function EventRegistrationModal({
   } = useRedirectCountdown()
   const [paymentCurrency, setPaymentCurrency] = useState<'NGN' | 'USD'>('NGN')
   const [paystackUsdEnabled, setPaystackUsdEnabled] = useState(false)
+  const [rollapay, setRollapay] = useState(false)
+  const [order, setOrder] = useState<(Record<string, unknown> & { amount: number }) | null>(null)
+  const closePanel = useCallback(() => setOrder(null), [])
+  const paid = useCallback(
+    (reference: string) => {
+      window.location.href = `/events/${encodeURIComponent(eventSlug)}/verify?reference=${encodeURIComponent(reference)}`
+    },
+    [eventSlug]
+  )
 
   const feeNgn = registrationFeeNgn ?? 0
   const feeUsd = registrationFeeUsd ?? 0
   const requiresPayment = feeNgn > 0 || feeUsd > 0
+  const payingNaira = feeNgn > 0 && (feeUsd <= 0 || !paystackUsdEnabled || paymentCurrency === 'NGN')
+  const securedBy = rollapay && payingNaira ? 'RollaPay' : 'Paystack'
   const bothCurrencies = feeNgn > 0 && feeUsd > 0 && paystackUsdEnabled
   const usdOnlyBlocked =
     requiresPayment && feeUsd > 0 && feeNgn <= 0 && !paystackUsdEnabled
@@ -183,7 +195,10 @@ export function EventRegistrationModal({
     if (!isOpen) return
     fetch('/api/payments/settings')
       .then((r) => r.json())
-      .then((d: { usdEnabled?: boolean }) => setPaystackUsdEnabled(d.usdEnabled === true))
+      .then((d: { usdEnabled?: boolean; rollapay?: boolean }) => {
+        setPaystackUsdEnabled(d.usdEnabled === true)
+        setRollapay(d.rollapay === true)
+      })
       .catch(() => setPaystackUsdEnabled(false))
   }, [isOpen])
 
@@ -259,20 +274,22 @@ export function EventRegistrationModal({
         const draftId = draftData.draftId as string
         const smallest = Math.round(major * 100)
         const origin = typeof window !== 'undefined' ? window.location.origin : ''
+        const fee = {
+          email,
+          name: name || email,
+          amount: smallest,
+          currency,
+          frequency: 'one_time',
+          type: 'event',
+          eventId,
+          draftId,
+          callbackUrl: `${origin}/events/${encodeURIComponent(eventSlug)}/verify`,
+        }
+        if (rollapay && currency === 'NGN') return setOrder(fee)
         const initRes = await fetch('/api/payments/initiate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email,
-            name: name || email,
-            amount: smallest,
-            currency,
-            frequency: 'one_time',
-            type: 'event',
-            eventId,
-            draftId,
-            callbackUrl: `${origin}/events/${encodeURIComponent(eventSlug)}/verify`,
-          }),
+          body: JSON.stringify(fee),
         })
         const initData = await initRes.json()
         if (!initRes.ok) {
@@ -573,7 +590,7 @@ export function EventRegistrationModal({
                                     ? `₦${feeNgn.toLocaleString()}`
                                     : `$${feeUsd.toLocaleString()}`}
                                 </strong>{' '}
-                                to complete registration (secured by Paystack).
+                                to complete registration (secured by {securedBy}).
                               </>
                             ) : (
                               <>
@@ -581,7 +598,7 @@ export function EventRegistrationModal({
                                 <strong style={{ color: '#8B0000' }}>
                                   {feeNgn > 0 ? `₦${feeNgn.toLocaleString()}` : `$${feeUsd.toLocaleString()}`}
                                 </strong>{' '}
-                                to complete registration (secured by Paystack).
+                                to complete registration (secured by {securedBy}).
                               </>
                             )}
                           </p>
@@ -662,6 +679,7 @@ export function EventRegistrationModal({
               )}
             </div>
           </motion.div>
+          {order && <RollaPayPanel title={eventTitle} order={order} onPaid={paid} onClose={closePanel} />}
         </>
       )}
     </AnimatePresence>

@@ -22,6 +22,7 @@ const CSP = `
     https://www.youtube-nocookie.com
     https://player.vimeo.com
     https://checkout.paystack.com
+    https://payment.rollapay.com
     https://editor.unlayer.com
     https://unlayer.com;
   connect-src 'self'

@@ -55,6 +55,9 @@ stay on Paystack directly. Flutterwave and Payaza were removed in December 2026,
 never used; their `PaymentGateway` enum values stay because dropping them needs a risky schema change. `SONSHUB_PAY_URL` in `.env` (on the VPS: `http://127.0.0.1:3040`).
 - `src/lib/payments/hub.ts` starts and checks; `POST /api/webhooks/sonshub-pay` hears back; `settle-hub.ts` checks the amount.
 - `src/lib/payments/finalize.ts` is the one place a paid gift or event registration is recorded. The browser and webhooks both call it.
+- RollaPay (Admin → Integrations → Payment Settings): when on, one-time naira gifts and event fees are paid on our own page in
+  `RollaPayPanel`: a one-time account number first, or RollaPay's card page in a frame that ends at `/payments/done`. It can't charge
+  saved cards, so monthly, annual and dollar gifts stay on Paystack. It uses the hub's default RollaPay split code, never the saved Paystack one.
 - Monthly and annual gifts: the hub charges the saved card itself and reports each charge. `recurring.ts` makes the record for a
   renewal (we didn't start it) and handles the end of a gift. Donors have no account: the signed link in every receipt
   (`manage-link.ts` → `/partner/manage/[token]`) is how they see or cancel it. Changing `NEXTAUTH_SECRET` breaks links already sent.
