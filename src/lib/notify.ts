@@ -64,7 +64,8 @@ export function notifySSEClients(): void {
 export async function createNotification(
   type: NotificationType,
   body?: string,
-  opts?: { targetId?: string },
+  /** `title` replaces the type's usual one, when this isn't a new gift, registration or so on. */
+  opts?: { targetId?: string; title?: string },
 ): Promise<void> {
   try {
     const config = NOTIFICATION_CONFIG[type]
@@ -72,7 +73,7 @@ export async function createNotification(
     await db.adminNotification.create({
       data: {
         type,
-        title: config.title,
+        title: opts?.title ?? config.title,
         body: body ?? null,
         link: config.link,
         isRead: false,

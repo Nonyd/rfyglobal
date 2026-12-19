@@ -67,7 +67,7 @@ export async function recordEndedGift(subscription: Pick<HubSubscription, 'id' |
     card_not_reusable: "won't repeat: their card can't be charged again",
     never_started: 'never started',
   }[subscription.cancelReason ?? 'requested']
-  await createNotification('partner', `${name}'s ${gift} ${why}`)
+  await createNotification('partner', `${name}'s ${gift} ${why}`, { title: 'Recurring Gift Ended' })
 
   if (!first.donorEmail) return
   const again = `<a href="${siteUrl()}/partner">${siteUrl().replace(/^https?:\/\//, '')}/partner</a>`

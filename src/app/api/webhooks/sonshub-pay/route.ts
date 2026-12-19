@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
       await createNotification(
         'partner',
         `Refunded ${data.payment.currency} ${(data.refund.amountMinor / 100).toLocaleString()} on ${record.reference}: ${data.refund.reason}`,
+        { title: 'Payment Refunded' },
       )
     }
     return NextResponse.json({ received: true })

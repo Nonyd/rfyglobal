@@ -27,6 +27,6 @@ export async function recordUnregisteredPayment(record: GivingRecord, why: strin
   })
   if (count) {
     const who = record.donorName || record.donorEmail || 'Someone'
-    await createNotification('event_registration', `${who} paid (${record.reference}) but wasn't registered: ${why} Register or refund them.`)
+    await createNotification('event_registration', `${who} paid (${record.reference}) but wasn't registered: ${why} Register or refund them.`, { title: 'Paid But Not Registered' })
   }
 }
