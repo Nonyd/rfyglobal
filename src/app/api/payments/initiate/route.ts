@@ -10,6 +10,7 @@ import {
 } from '@/lib/credentials'
 import { getPaymentSettings } from '@/lib/payment-settings'
 import { paystackRequest } from '@/lib/paystack'
+import { hubIsOn, startHubPayment } from '@/lib/payments/hub'
 import { strictRatelimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
@@ -215,8 +216,10 @@ export async function POST(req: NextRequest) {
 async function handlePhasePaystackInitiate(
   input: import('@/lib/validations/payment').PhasePaystackInitiateInput,
 ) {
+  // Plans (monthly, annual) and dollars stay on Paystack directly: the hub does neither yet.
+  const viaHub = input.frequency === 'one_time' && input.currency === 'NGN' && (await hubIsOn())
   const creds = await getPaystackCredentials()
-  if (!creds?.isActive || !creds.secretKey) {
+  if (!viaHub && (!creds?.isActive || !creds.secretKey)) {
     return NextResponse.json({ error: 'Paystack is currently unavailable' }, { status: 503 })
   }
 
@@ -306,6 +309,36 @@ async function handlePhasePaystackInitiate(
   }
 
   try {
+    if (viaHub) {
+      const payment = await startHubPayment({
+        orderId: draftId ?? `gift-${Date.now()}`,
+        amountMinor: amount,
+        email,
+        name,
+        description: type === 'event' ? 'Room For You event registration' : 'Room For You partnership gift',
+        returnUrl: callbackUrl,
+        metadata: Object.fromEntries(
+          Object.entries(metaPayload)
+            .filter(([, v]) => v !== undefined && v !== null)
+            .slice(0, 18)
+            .map(([k, v]) => [k.slice(0, 60), (typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 500)]),
+        ),
+      })
+      await db.givingRecord.create({
+        data: {
+          reference: payment.reference,
+          donorName: name,
+          donorEmail: email,
+          amount: amount / 100,
+          currency,
+          gateway: 'PAYSTACK',
+          status: 'PENDING',
+          meta: { via: 'hub', frequency, givingType: type, ...(draftId ? { draftId } : {}), ...(eventId ? { eventId } : {}) },
+        },
+      })
+      return NextResponse.json({ authorizationUrl: payment.checkoutUrl, reference: payment.reference })
+    }
+
     let bodyInit: Record<string, unknown>
 
     if (type === 'partnership' && frequency === 'monthly') {
@@ -319,7 +352,7 @@ async function handlePhasePaystackInitiate(
         metadata: metaPayload,
       }
     } else if (type === 'partnership' && frequency === 'annual') {
-      const plan = creds.annualPlanCode
+      const plan = creds?.annualPlanCode
       if (!plan?.trim()) {
         return NextResponse.json(
           { error: 'Annual plan is not configured in Integrations.' },

@@ -23,6 +23,17 @@ interface ServiceConfig {
 
 const SERVICES: ServiceConfig[] = [
   {
+    id: 'sonshubPay',
+    name: 'SonsHub Payment Hub',
+    description: 'One-time naira gifts and event fees, settled to your bank by split code. Monthly and annual gifts stay on Paystack below.',
+    color: '#6B5FA6',
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'shp_live_...' },
+      { key: 'webhookSecret', label: 'Signing Secret', type: 'password' },
+      { key: 'splitCode', label: 'Split Code', type: 'text', placeholder: 'SPL_...', hint: 'Optional. Blank uses the default set in the hub.' },
+    ],
+  },
+  {
     id: 'paystack',
     name: 'Paystack',
     description: 'Nigerian payment gateway - cards, bank transfer, USSD',
@@ -141,7 +152,7 @@ export function IntegrationsManager({
     )
   )
   const [activeStates, setActiveStates] = useState<Record<string, boolean>>(
-    Object.fromEntries(SERVICES.map((service) => [service.id, Boolean(initialData[service.id]?.isActive ?? true)]))
+    Object.fromEntries(SERVICES.map((service) => [service.id, Boolean(initialData[service.id]?.isActive ?? service.id !== 'sonshubPay')]))
   )
   const [saving, setSaving] = useState<string | null>(null)
   const [paymentSettings, setPaymentSettings] = useState({ usdEnabled: false })

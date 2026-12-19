@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { automationToday } from '../src/lib/automation-date.ts'
 import { resolveUploadPath, UPLOADS_DIR } from '../src/lib/upload-local.ts'
+import { createHmac } from 'node:crypto'
+import { isSignedByHub } from '../src/lib/payments/hub-signature.ts'
 import { audioSlug, audioExtension, isAcceptedAudio, isValidUploadId, titleFromFileName } from '../src/lib/audio-media.ts'
 
 test('automationToday uses Lagos time, not the server clock', () => {
@@ -41,4 +43,16 @@ test('audio media helpers: slugs, types and upload ids', () => {
   assert.equal(titleFromFileName('2026_11_sunday-service.mp3'), '2026 11 sunday service')
   assert.ok(isValidUploadId('0123456789abcdef0123456789abcdef'))
   assert.ok(!isValidUploadId('../../etc') && !isValidUploadId('short') && !isValidUploadId('ABCDEF0123456789ABCD'))
+})
+
+test('isSignedByHub accepts only a fresh signature over the exact body', () => {
+  const now = Date.parse('2026-12-19T12:00:00Z')
+  const sign = (t, body, secret = 's3cret') => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`
+  const t = now / 1000
+  assert.equal(isSignedByHub('{"a":1}', sign(t, '{"a":1}'), 's3cret', now), true)
+  assert.equal(isSignedByHub('{"a":2}', sign(t, '{"a":1}'), 's3cret', now), false)
+  assert.equal(isSignedByHub('{"a":1}', sign(t, '{"a":1}', 'other'), 's3cret', now), false)
+  assert.equal(isSignedByHub('{"a":1}', sign(t - 301, '{"a":1}'), 's3cret', now), false)
+  for (const bad of [null, '', 'nonsense', `t=${t},v1=`]) assert.equal(isSignedByHub('{"a":1}', bad, 's3cret', now), false)
+  assert.equal(isSignedByHub('{"a":1}', sign(t, '{"a":1}', ''), '', now), false)
 })

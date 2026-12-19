@@ -49,6 +49,13 @@ YouTube "Past Editions" archive (`/live`).
   has preview + test-send: use them before any broadcast or automation change.
 - Don't touch `.env*` files or print their values.
 
+## Payment Hub (off until switched on in Admin → Integrations)
+SonsHub's hub (`sonshub-pay`) takes one-time naira gifts and event fees and splits them to RFY's bank. Monthly and annual
+plans, dollars, Flutterwave and Payaza don't use it. `SONSHUB_PAY_URL` in `.env` (on the VPS: `http://127.0.0.1:3040`).
+- `src/lib/payments/hub.ts` starts and checks; `POST /api/webhooks/sonshub-pay` hears back; `settle-hub.ts` checks the amount.
+- `src/lib/payments/finalize.ts` is the one place a paid gift or event registration is recorded. The browser and webhooks both call it.
+- Records started on the hub have `meta.via = "hub"` and are always checked there, even after switching it off.
+
 ## Key code
 
 - Uploads (local disk only): `src/lib/upload-storage.ts` (entry), `upload-local.ts` (disk → `$UPLOAD_DIR/<folder>`,

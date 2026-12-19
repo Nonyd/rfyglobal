@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useRedirectCountdown } from '@/hooks/useRedirectCountdown'
@@ -22,6 +22,8 @@ export function EventPaymentVerifyContent() {
     isRedirecting,
   } = useRedirectCountdown()
 
+  const tries = useRef(0)
+
   const verify = useCallback(() => {
     const ref =
       searchParams.get('reference') ?? searchParams.get('trxref') ?? searchParams.get('ref')
@@ -36,7 +38,12 @@ export function EventPaymentVerifyContent() {
       body: JSON.stringify({ reference: ref }),
     })
       .then((r) => r.json())
-      .then((data: { success?: boolean; redirectUrl?: string | null; message?: string }) => {
+      .then((data: { success?: boolean; status?: string; redirectUrl?: string | null; message?: string }) => {
+        // A bank transfer can take a minute to show.
+        if (data.status === 'pending' && tries.current++ < 15) {
+          window.setTimeout(verify, 4000)
+          return
+        }
         if (!data.success) {
           setStatus('failed')
           return

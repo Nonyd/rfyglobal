@@ -29,6 +29,13 @@ export interface PayazaCredentials {
   mode: 'test' | 'live'
 }
 
+export interface SonshubPayCredentials {
+  apiKey: string
+  webhookSecret: string
+  splitCode: string
+  isActive: boolean
+}
+
 export interface BankTransferCredentials {
   bankName: string
   accountName: string
@@ -75,6 +82,7 @@ export const getFlutterwaveCredentials = cache(() =>
   fetchCredential<FlutterwaveCredentials>('flutterwave')
 )
 export const getPayazaCredentials = cache(() => fetchCredential<PayazaCredentials>('payaza'))
+export const getSonshubPayCredentials = cache(() => fetchCredential<SonshubPayCredentials>('sonshubPay'))
 export const getBankTransferCredentials = cache(() =>
   fetchCredential<BankTransferCredentials>('bankTransfer')
 )

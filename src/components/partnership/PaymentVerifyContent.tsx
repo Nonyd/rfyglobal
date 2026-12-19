@@ -27,8 +27,9 @@ export function PaymentVerifyContent() {
         body: JSON.stringify({ reference: ref }),
       })
         .then((r) => r.json())
-        .then((data: { success?: boolean }) => {
+        .then((data: { success?: boolean; status?: string }) => {
           if (data.success) setStatus('success')
+          else if (data.status === 'pending') setStatus('pending')
           else setStatus('failed')
         })
         .catch(() => setStatus('error'))
