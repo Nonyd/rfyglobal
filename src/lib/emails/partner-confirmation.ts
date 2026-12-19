@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { sendEmail, getTemplateHtml, getTemplateSubject } from '@/lib/brevo'
 import { EMAIL_SENDERS } from '@/lib/email-senders'
 import { db } from '@/lib/db'
+import { manageUrl } from '@/lib/payments/recurring'
 
 function escapeHtml(text: string) {
   return text
@@ -59,10 +60,16 @@ export async function notifyPartnerGivingConfirmationIfNeeded(reference: string)
     (await getTemplateSubject('partner_confirmation', vars)) ??
     'Thank you for partnering with Room For You'
 
+  // Every receipt for a repeating gift says how to stop it, whatever the saved template looks like.
+  const subscriptionId = typeof meta.subscriptionId === 'string' ? meta.subscriptionId : null
+  const footer = subscriptionId
+    ? `<p style="max-width:600px;margin:0 auto;padding:16px 40px;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;text-align:center;color:#767676;">This gift repeats every ${meta.frequency === 'annual' ? 'year' : 'month'}. <a href="${manageUrl(subscriptionId)}" style="color:#8B0000;">See or cancel it</a> at any time.</p>`
+    : ''
+
   await sendEmail({
     to: record.donorEmail,
     subject,
-    html,
+    html: /<\/body>/i.test(html) ? html.replace(/<\/body>/i, () => `${footer}</body>`) : html + footer,
     fromName: EMAIL_SENDERS.partner.name,
     fromEmail: EMAIL_SENDERS.partner.email,
   })

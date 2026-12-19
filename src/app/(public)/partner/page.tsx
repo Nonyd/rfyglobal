@@ -62,7 +62,8 @@ export default async function PartnerPage() {
       <PartnershipClientPage
         content={content}
         onlineGiving={paystackOn || hubOn}
-        recurringGiving={paystackOn}
+        recurringGiving={paystackOn || hubOn}
+        dollarGiving={paystackOn}
         bankDetails={bank ?? null}
         minimumAmount={settings?.minimumGiftAmount ?? 100}
         isTestMode={paystackOn && paystack?.mode === 'test'}

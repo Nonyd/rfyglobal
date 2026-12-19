@@ -118,7 +118,9 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-display text-snow text-2xl mb-4">6. Third-Party Services</h2>
             <p className="font-body text-mist leading-relaxed">
               We use the following third-party services which have their own privacy policies: Brevo (email delivery)
-              and Paystack (payment processing).
+              and Paystack (payment processing). For a monthly or annual gift, Paystack keeps your card details and gives us
+              a secure token to charge the same card. We never see or store your card number, and the token is erased when
+              you cancel.
               We encourage you to review their respective privacy policies.
             </p>
           </section>

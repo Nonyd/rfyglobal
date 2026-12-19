@@ -5,6 +5,7 @@ import path from 'node:path'
 import { automationToday } from '../src/lib/automation-date.ts'
 import { resolveUploadPath, UPLOADS_DIR } from '../src/lib/upload-local.ts'
 import { createHmac } from 'node:crypto'
+import { manageToken, readManageToken } from '../src/lib/payments/manage-link.ts'
 import { isSignedByHub } from '../src/lib/payments/hub-signature.ts'
 import { audioSlug, audioExtension, isAcceptedAudio, isValidUploadId, titleFromFileName } from '../src/lib/audio-media.ts'
 
@@ -55,4 +56,14 @@ test('isSignedByHub accepts only a fresh signature over the exact body', () => {
   assert.equal(isSignedByHub('{"a":1}', sign(t - 301, '{"a":1}'), 's3cret', now), false)
   for (const bad of [null, '', 'nonsense', `t=${t},v1=`]) assert.equal(isSignedByHub('{"a":1}', bad, 's3cret', now), false)
   assert.equal(isSignedByHub('{"a":1}', sign(t, '{"a":1}', ''), '', now), false)
+})
+
+test('a manage link opens only its own gift', () => {
+  const id = 'cmxurgknm00063fg930u1f8ek'
+  const token = manageToken(id, 'secret')
+  assert.equal(readManageToken(token, 'secret'), id)
+  assert.equal(readManageToken(token, 'other'), null)
+  assert.equal(readManageToken(token.replace('cmx', 'cmy'), 'secret'), null)
+  for (const bad of ['', id, `${id}.`, `${token}.x`, '../x.y']) assert.equal(readManageToken(bad, 'secret'), null)
+  assert.equal(readManageToken(manageToken(id, ''), ''), null)
 })

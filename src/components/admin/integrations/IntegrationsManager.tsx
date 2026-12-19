@@ -25,7 +25,7 @@ const SERVICES: ServiceConfig[] = [
   {
     id: 'sonshubPay',
     name: 'SonsHub Payment Hub',
-    description: 'One-time naira gifts and event fees, settled to your bank by split code. Monthly and annual gifts stay on Paystack below.',
+    description: 'All naira gifts (one-time, monthly, annual) and event fees, settled to your bank by split code.',
     color: '#6B5FA6',
     fields: [
       { key: 'apiKey', label: 'API Key', type: 'password', placeholder: 'shp_live_...' },
@@ -36,7 +36,7 @@ const SERVICES: ServiceConfig[] = [
   {
     id: 'paystack',
     name: 'Paystack',
-    description: 'Takes all gifts until the Payment Hub above is on. After that, only monthly, annual and dollar gifts.',
+    description: 'Takes all gifts until the Payment Hub above is on. After that, only dollar gifts.',
     color: '#00C3F7',
     fields: [
       { key: 'publicKey', label: 'Public Key', type: 'text', placeholder: 'pk_live_...' },

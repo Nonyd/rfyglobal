@@ -4,6 +4,7 @@ import { getSonshubPayCredentials } from '@/lib/credentials'
 import { db } from '@/lib/db'
 import { createNotification } from '@/lib/notify'
 import { isSignedByHub } from '@/lib/payments/hub-signature'
+import { recordEndedGift, recordRenewal } from '@/lib/payments/recurring'
 import { isHubRecord, recordUnregisteredPayment, settleHubPayment } from '@/lib/payments/settle-hub'
 
 export const runtime = 'nodejs'
@@ -19,7 +20,15 @@ const schema = z.object({
       amountMinor: z.number().int(),
       currency: z.string(),
       checkoutUrl: z.string().nullable(),
+      subscriptionId: z.string().nullable().default(null),
     }),
+    subscription: z
+      .object({
+        id: z.string(),
+        interval: z.enum(['monthly', 'annual']),
+        cancelReason: z.enum(['requested', 'card_failed', 'card_not_reusable', 'never_started']).nullable(),
+      })
+      .optional(),
     refund: z.object({ amountMinor: z.number().int(), reason: z.string() }).optional(),
   }),
 })
@@ -35,7 +44,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const { type, data } = schema.parse(JSON.parse(rawBody))
-    const record = await db.givingRecord.findUnique({ where: { reference: data.payment.reference } })
+    if (type === 'subscription.cancelled' && data.subscription) {
+      await recordEndedGift(data.subscription)
+      return NextResponse.json({ received: true })
+    }
+
+    let record = await db.givingRecord.findUnique({ where: { reference: data.payment.reference } })
+    if (!record && data.subscription) {
+      // A renewal that was declined: the hub tries again, and says so if it gives up.
+      if (type === 'payment.failed') return NextResponse.json({ received: true })
+      if (type === 'payment.paid') record = await recordRenewal(data.payment, data.subscription.id)
+    }
     if (!isHubRecord(record)) return NextResponse.json({ error: 'Unknown payment' }, { status: 404 })
 
     if (type === 'payment.paid' || type === 'payment.failed') {

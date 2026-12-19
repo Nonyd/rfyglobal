@@ -50,11 +50,14 @@ YouTube "Past Editions" archive (`/live`).
 - Don't touch `.env*` files or print their values.
 
 ## Payment Hub (off until switched on in Admin → Integrations)
-SonsHub's hub (`sonshub-pay`) takes one-time naira gifts and event fees and splits them to RFY's bank. Monthly and annual
-plans and dollars stay on Paystack directly, so its keys stay saved. Flutterwave and Payaza were removed in December 2026,
+SonsHub's hub (`sonshub-pay`) takes all naira gifts and event fees and splits them to RFY's bank. Only dollars
+stay on Paystack directly. Flutterwave and Payaza were removed in December 2026,
 never used; their `PaymentGateway` enum values stay because dropping them needs a risky schema change. `SONSHUB_PAY_URL` in `.env` (on the VPS: `http://127.0.0.1:3040`).
 - `src/lib/payments/hub.ts` starts and checks; `POST /api/webhooks/sonshub-pay` hears back; `settle-hub.ts` checks the amount.
 - `src/lib/payments/finalize.ts` is the one place a paid gift or event registration is recorded. The browser and webhooks both call it.
+- Monthly and annual gifts: the hub charges the saved card itself and reports each charge. `recurring.ts` makes the record for a
+  renewal (we didn't start it) and handles the end of a gift. Donors have no account: the signed link in every receipt
+  (`manage-link.ts` → `/partner/manage/[token]`) is how they see or cancel it. Changing `NEXTAUTH_SECRET` breaks links already sent.
 - Records started on the hub have `meta.via = "hub"` and are always checked there, even after switching it off.
 
 ## Key code

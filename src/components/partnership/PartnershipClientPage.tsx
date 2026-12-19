@@ -30,14 +30,16 @@ export function PartnershipClientPage({
   content,
   onlineGiving,
   recurringGiving,
+  dollarGiving,
   bankDetails,
   minimumAmount,
   isTestMode,
 }: {
   content: Record<string, string>
   onlineGiving: boolean
-  /** Monthly, annual and dollar gifts: Paystack's own account only. */
   recurringGiving: boolean
+  /** Paystack directly only: the Payment Hub takes naira. */
+  dollarGiving: boolean
   bankDetails: BankDetails
   minimumAmount: number
   isTestMode: boolean
@@ -56,10 +58,10 @@ export function PartnershipClientPage({
     fetch('/api/payments/settings')
       .then((r) => r.json())
       .then((data: { usdEnabled?: boolean }) => {
-        setPaystackUsdEnabled(recurringGiving && data.usdEnabled === true)
+        setPaystackUsdEnabled(dollarGiving && data.usdEnabled === true)
       })
       .catch(() => {})
-  }, [recurringGiving])
+  }, [dollarGiving])
 
   useEffect(() => {
     if (!paystackUsdEnabled && currency === 'USD') {
@@ -350,7 +352,9 @@ export function PartnershipClientPage({
             </div>
 
             <p className="font-body text-xs text-text-muted">
-              Paid securely through Paystack: cards, bank transfer, USSD.
+              {frequency === 'ONE_TIME'
+                ? 'Paid securely through Paystack: cards, bank transfer, USSD.'
+                : `We charge your card today, then the same amount on this day every ${frequency === 'MONTHLY' ? 'month' : 'year'} until you cancel. Every receipt has a link to cancel. Card only, through Paystack.`}
             </p>
 
             <button

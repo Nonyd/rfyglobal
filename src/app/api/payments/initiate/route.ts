@@ -62,8 +62,8 @@ export async function POST(req: NextRequest) {
 async function handlePhasePaystackInitiate(
   input: import('@/lib/validations/payment').PhasePaystackInitiateInput,
 ) {
-  // Plans (monthly, annual) and dollars stay on Paystack directly: the hub does neither yet.
-  const viaHub = input.frequency === 'one_time' && input.currency === 'NGN' && (await hubIsOn())
+  // Dollars stay on Paystack directly.
+  const viaHub = input.currency === 'NGN' && (await hubIsOn())
   const creds = await getPaystackCredentials()
   if (!viaHub && (!creds?.isActive || !creds.secretKey)) {
     return NextResponse.json({ error: 'Paystack is currently unavailable' }, { status: 503 })
@@ -163,6 +163,7 @@ async function handlePhasePaystackInitiate(
         name,
         description: type === 'event' ? 'Room For You event registration' : 'Room For You partnership gift',
         returnUrl: callbackUrl,
+        ...(type === 'partnership' && frequency !== 'one_time' ? { recurring: frequency } : {}),
         metadata: Object.fromEntries(
           Object.entries(metaPayload)
             .filter(([, v]) => v !== undefined && v !== null)
@@ -179,7 +180,7 @@ async function handlePhasePaystackInitiate(
           currency,
           gateway: 'PAYSTACK',
           status: 'PENDING',
-          meta: { via: 'hub', frequency, givingType: type, ...(draftId ? { draftId } : {}), ...(eventId ? { eventId } : {}) },
+          meta: { via: 'hub', frequency, givingType: type, ...(payment.subscriptionId ? { subscriptionId: payment.subscriptionId } : {}), ...(draftId ? { draftId } : {}), ...(eventId ? { eventId } : {}) },
         },
       })
       return NextResponse.json({ authorizationUrl: payment.checkoutUrl, reference: payment.reference })

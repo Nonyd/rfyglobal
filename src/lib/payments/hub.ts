@@ -3,7 +3,7 @@ import { getSonshubPayCredentials } from '@/lib/credentials'
 
 /**
  * SonsHub's Payment Hub (its docs/PRODUCT-API.md). It holds the gateway keys and splits each payment to Room For
- * You's bank. One-time naira payments only: monthly and annual gifts are Paystack plans and stay on Paystack.
+ * You's bank. Naira only. Monthly and annual gifts are charged by the hub to the card used for the first one.
  */
 
 const TIMEOUT_MS = 25_000
@@ -16,6 +16,19 @@ export type HubPayment = {
   amountMinor: number
   currency: string
   checkoutUrl: string | null
+  /** Set when this payment belongs to a monthly or annual gift. */
+  subscriptionId: string | null
+}
+
+export type HubSubscription = {
+  id: string
+  interval: 'monthly' | 'annual'
+  status: 'pending' | 'active' | 'past_due' | 'cancelled'
+  cancelReason: 'requested' | 'card_failed' | 'card_not_reusable' | 'never_started' | null
+  amountMinor: number
+  currency: string
+  card: string | null
+  nextChargeAt: string | null
 }
 
 /** Switched on in Admin → Integrations, with both keys saved. */
@@ -24,7 +37,7 @@ export async function hubIsOn(): Promise<boolean> {
   return Boolean(creds?.isActive && creds.apiKey && creds.webhookSecret)
 }
 
-async function call(path: string, body?: unknown): Promise<HubPayment> {
+async function call<T = HubPayment>(path: string, body?: unknown): Promise<T> {
   const creds = await getSonshubPayCredentials()
   if (!creds?.apiKey) throw new Error('The Payment Hub is not configured')
   const res = await fetch(`${baseUrl()}/api/v1/${path}`, {
@@ -39,7 +52,7 @@ async function call(path: string, body?: unknown): Promise<HubPayment> {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   const payload = (await res.json().catch(() => null)) as {
-    data?: HubPayment
+    data?: T
     error?: { code: string; message: string }
   } | null
   if (!res.ok || !payload?.data) {
@@ -55,8 +68,9 @@ export async function startHubPayment(input: {
   name: string
   description: string
   returnUrl: string
+  recurring?: 'monthly' | 'annual'
   metadata: Record<string, string>
-}): Promise<{ reference: string; checkoutUrl: string }> {
+}): Promise<{ reference: string; checkoutUrl: string; subscriptionId: string | null }> {
   const creds = await getSonshubPayCredentials()
   const payment = await call('payments', {
     orderId: input.orderId,
@@ -66,12 +80,18 @@ export async function startHubPayment(input: {
     customer: { email: input.email, name: input.name },
     description: input.description,
     returnUrl: input.returnUrl,
+    ...(input.recurring ? { recurring: input.recurring } : {}),
     // Where the money settles. Left out, the hub uses the split code set as this product's default.
     ...(creds?.splitCode ? { splitCode: creds.splitCode } : {}),
     metadata: input.metadata,
   })
   if (!payment.checkoutUrl) throw new Error('Payment Hub: no payment page')
-  return { reference: payment.reference, checkoutUrl: payment.checkoutUrl }
+  return { reference: payment.reference, checkoutUrl: payment.checkoutUrl, subscriptionId: payment.subscriptionId }
 }
+
+export const getHubSubscription = (id: string) => call<HubSubscription>(`subscriptions/${encodeURIComponent(id)}`)
+
+/** Stops a monthly or annual gift at once. Safe to repeat. */
+export const cancelHubSubscription = (id: string) => call<HubSubscription>(`subscriptions/${encodeURIComponent(id)}/cancel`, {})
 
 export const getHubPayment = (reference: string) => call(`payments/${encodeURIComponent(reference)}`)
