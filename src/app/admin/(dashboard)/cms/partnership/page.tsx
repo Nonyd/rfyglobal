@@ -14,15 +14,6 @@ const FIELDS: CMSField[] = [
   { key: 'partnership.card2.desc', label: 'Impact Card 2 Description', type: 'textarea' },
   { key: 'partnership.card3.title', label: 'Impact Card 3 Title', type: 'text' },
   { key: 'partnership.card3.desc', label: 'Impact Card 3 Description', type: 'textarea' },
-  { key: 'partnership.bank.bankName', label: 'Bank Name', type: 'text', hint: 'e.g. Access Bank' },
-  { key: 'partnership.bank.accountName', label: 'Account Name', type: 'text' },
-  {
-    key: 'partnership.bank.accountNumber',
-    label: 'Account Number',
-    type: 'text',
-    hint: 'This is displayed publicly on the partnership page',
-  },
-  { key: 'partnership.bank.contactEmail', label: 'Contact Email (for bank transfers)', type: 'text' },
 ]
 
 export default async function CMSPartnershipPage() {
@@ -32,7 +23,7 @@ export default async function CMSPartnershipPage() {
   return (
     <CMSEditor
       title="Partnership Page"
-      description="Edit the partnership vision text and bank transfer details"
+      description="Edit the partnership vision text and impact cards"
       fields={FIELDS}
       initialValues={values}
       defaults={defaults}

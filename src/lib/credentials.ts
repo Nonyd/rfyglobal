@@ -19,14 +19,6 @@ export interface SonshubPayCredentials {
   isActive: boolean
 }
 
-export interface BankTransferCredentials {
-  bankName: string
-  accountName: string
-  accountNumber: string
-  contactEmail: string
-  isActive: boolean
-}
-
 export interface BrevoCredentials {
   apiKey: string
   fromEmail: string
@@ -62,9 +54,6 @@ async function fetchCredential<T>(service: string): Promise<T | null> {
 
 export const getPaystackCredentials = cache(() => fetchCredential<PaystackCredentials>('paystack'))
 export const getSonshubPayCredentials = cache(() => fetchCredential<SonshubPayCredentials>('sonshubPay'))
-export const getBankTransferCredentials = cache(() =>
-  fetchCredential<BankTransferCredentials>('bankTransfer')
-)
 export const getBrevoCredentials = cache(() => fetchCredential<BrevoCredentials>('brevo'))
 export const getEbulkSMSCredentials = cache(() => fetchCredential<EbulkSMSCredentials>('ebulksms'))
 /** Minimum gift amount + optional keys in same Credential row as global USD toggle. */

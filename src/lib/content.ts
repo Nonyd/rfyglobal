@@ -138,10 +138,6 @@ const DEFAULTS: Record<string, string> = {
     'Every gift you sow into Room For You is a seed planted in the Kingdom. You are not just giving money — you are sending the Gospel to nations.',
   'partnership.hero.scripture':
     '"Each of you should give what you have decided in your heart to give… for God loves a cheerful giver." — 2 Corinthians 9:7',
-  'partnership.bank.bankName': 'Access Bank',
-  'partnership.bank.accountName': 'Room For You',
-  'partnership.bank.accountNumber': '0123456789',
-  'partnership.bank.contactEmail': 'partner@rfyglobal.org',
   'partnership.card1.title': 'Community Gatherings',
   'partnership.card1.desc': 'Funding physical meetings across cities where the Word comes alive.',
   'partnership.card2.title': 'Study & Resources',

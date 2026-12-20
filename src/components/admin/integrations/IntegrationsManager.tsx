@@ -47,18 +47,6 @@ const SERVICES: ServiceConfig[] = [
     ],
   },
   {
-    id: 'bankTransfer',
-    name: 'Bank Transfer',
-    description: 'Display bank account details for manual transfers',
-    color: '#C9A84C',
-    fields: [
-      { key: 'bankName', label: 'Bank Name', type: 'text' },
-      { key: 'accountName', label: 'Account Name', type: 'text' },
-      { key: 'accountNumber', label: 'Account Number', type: 'text' },
-      { key: 'contactEmail', label: 'Contact Email', type: 'text' },
-    ],
-  },
-  {
     id: 'brevo',
     name: 'Brevo',
     description: 'Transactional email',

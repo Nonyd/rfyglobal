@@ -3,19 +3,12 @@
 import { useCallback, useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import type { LucideIcon } from 'lucide-react'
-import { BookOpen, Check, Copy, Globe, Landmark } from 'lucide-react'
+import { BookOpen, Globe, Landmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { RollaPayPanel } from '@/components/payments/RollaPayPanel'
 import { openPaystack, paystackPaid } from '@/lib/payments/paystack-popup'
 
 type Frequency = 'ONE_TIME' | 'MONTHLY' | 'ANNUAL'
-type BankDetails = {
-  bankName?: string
-  accountName?: string
-  accountNumber?: string
-  contactEmail?: string
-} | null
-
 const PRESET_AMOUNTS_NGN = [1000, 2500, 5000, 10000, 25000, 50000]
 const PRESET_AMOUNTS_USD = [5, 10, 25, 50, 100, 250]
 
@@ -33,7 +26,6 @@ export function PartnershipClientPage({
   onlineGiving,
   recurringGiving,
   dollarGiving,
-  bankDetails,
   minimumAmount,
   isTestMode,
 }: {
@@ -42,7 +34,6 @@ export function PartnershipClientPage({
   recurringGiving: boolean
   /** Paystack directly only: the Payment Hub takes naira. */
   dollarGiving: boolean
-  bankDetails: BankDetails
   minimumAmount: number
   isTestMode: boolean
 }) {
@@ -53,7 +44,6 @@ export function PartnershipClientPage({
   const [donorName, setDonorName] = useState('')
   const [donorEmail, setDonorEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [paystackUsdEnabled, setPaystackUsdEnabled] = useState(false)
   const [rollapay, setRollapay] = useState(false)
   const [order, setOrder] = useState<(Record<string, unknown> & { amount: number }) | null>(null)
@@ -147,14 +137,6 @@ export function PartnershipClientPage({
     }
   }
 
-  const copyAccountNumber = () => {
-    void navigator.clipboard.writeText(
-      bankDetails?.accountNumber ?? content['partnership.bank.accountNumber']
-    )
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   return (
     <div className="pt-24">
       {isTestMode ? (
@@ -178,60 +160,7 @@ export function PartnershipClientPage({
         <div className="h-px bg-gradient-to-r from-transparent via-crimson/40 to-transparent mt-12" />
       </section>
 
-      <section className="max-w-2xl mx-auto px-6 pb-20">
-        <div className="rfy-card p-8 text-center">
-          <h2 className="mb-6 font-display text-2xl text-text-primary">Account Details</h2>
-          <div className="mx-auto mb-8 max-w-sm space-y-4 text-left">
-            <div
-              className="flex justify-between py-3 border-b"
-              style={{ borderColor: 'rgba(255,255,255,0.08)' }}
-            >
-              <span className="font-body text-sm text-text-muted">Bank</span>
-              <span className="font-body text-sm text-text-primary">
-                {bankDetails?.bankName ?? content['partnership.bank.bankName']}
-              </span>
-            </div>
-            <div
-              className="flex justify-between py-3 border-b"
-              style={{ borderColor: 'rgba(255,255,255,0.08)' }}
-            >
-              <span className="font-body text-sm text-text-muted">Account Name</span>
-              <span className="font-body text-sm text-text-primary">
-                {bankDetails?.accountName ?? content['partnership.bank.accountName']}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="font-body text-sm text-text-muted">Account Number</span>
-              <div className="flex items-center gap-2">
-                <span className="text-crimson font-mono text-sm">
-                  {bankDetails?.accountNumber ?? content['partnership.bank.accountNumber']}
-                </span>
-                <button
-                  type="button"
-                  onClick={copyAccountNumber}
-                  className="p-1.5 text-text-muted transition-colors hover:text-crimson"
-                  aria-label="Copy account number"
-                >
-                  {copied ? <Check size={14} className="text-crimson" /> : <Copy size={14} />}
-                </button>
-              </div>
-            </div>
-          </div>
-          <p className="font-body text-sm leading-relaxed text-text-muted">
-            After your transfer, please send your name and amount to{' '}
-            <a
-              href={`mailto:${bankDetails?.contactEmail ?? content['partnership.bank.contactEmail']}`}
-              className="text-crimson hover:underline"
-            >
-              {bankDetails?.contactEmail ?? content['partnership.bank.contactEmail']}
-            </a>{' '}
-            so we can acknowledge your gift.
-          </p>
-        </div>
-      </section>
-
       <section className="max-w-5xl mx-auto px-6 pb-20">
-        <div className="h-px bg-gradient-to-r from-transparent via-crimson/30 to-transparent mb-16" />
         <h2 className="mb-12 text-center font-display text-3xl text-text-primary">Give Now</h2>
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">

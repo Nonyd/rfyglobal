@@ -459,10 +459,6 @@ async function main() {
         { key: 'about.yadah.musicLink', value: 'https://yadahworld.com/music', type: 'TEXT' },
         { key: 'partnership.hero.headline', value: 'Fuel the Mission', type: 'TEXT' },
         { key: 'partnership.hero.subtext', value: 'Every gift you sow into Room For You is a seed planted in the Kingdom. You are not just giving money — you are sending the Gospel to nations.', type: 'TEXT' },
-        { key: 'partnership.bank.bankName', value: 'Access Bank', type: 'TEXT' },
-        { key: 'partnership.bank.accountName', value: 'Room For You', type: 'TEXT' },
-        { key: 'partnership.bank.accountNumber', value: '0123456789', type: 'TEXT' },
-        { key: 'partnership.bank.contactEmail', value: 'partner@rfyglobal.org', type: 'TEXT' },
         { key: 'footer.tagline', value: 'Jesus to Nations — 2 Cor 5:17-21', type: 'TEXT' },
         { key: 'footer.copyright', value: '© 2026 Room For You · rfyglobal.org · A SonsHub Media Initiative.', type: 'TEXT' },
         { key: 'contact.heading', value: 'We would love\nto hear from you.', type: 'TEXT' },
@@ -573,7 +569,7 @@ async function main() {
           {
             question: 'How can I partner with Room For You financially?',
             answer:
-              'You can give via the Partner page on our website. We accept one-time gifts, monthly giving, and annual partnerships via Paystack, Flutterwave, and direct bank transfer. Every gift goes toward funding gatherings, study resources, and outreach.',
+              'You can give via the Partner page on our website. We accept one-time gifts, monthly giving, and annual partnerships by bank transfer or card. Every gift goes toward funding gatherings, study resources, and outreach.',
           },
           {
             question: 'Is my giving tax-deductible?',

@@ -2,7 +2,6 @@ import { PublicPageShell } from '@/components/layout/PublicPageShell'
 import { PartnershipClientPage } from '@/components/partnership/PartnershipClientPage'
 import { getContentMany } from '@/lib/content'
 import {
-  getBankTransferCredentials,
   getMinimumGiftSettings,
   getPaystackCredentials,
 } from '@/lib/credentials'
@@ -34,7 +33,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function PartnerPage() {
-  const [content, paystack, hubOn, bank, settings] = await Promise.all([
+  const [content, paystack, hubOn, settings] = await Promise.all([
     getContentMany([
     'partnership.hero.headline',
     'partnership.hero.subtext',
@@ -45,14 +44,9 @@ export default async function PartnerPage() {
     'partnership.card2.desc',
     'partnership.card3.title',
     'partnership.card3.desc',
-    'partnership.bank.bankName',
-    'partnership.bank.accountName',
-    'partnership.bank.accountNumber',
-    'partnership.bank.contactEmail',
     ]),
     getPaystackCredentials(),
     hubIsOn(),
-    getBankTransferCredentials(),
     getMinimumGiftSettings(),
   ])
   const paystackOn = paystack?.isActive ?? false
@@ -64,7 +58,6 @@ export default async function PartnerPage() {
         onlineGiving={paystackOn || hubOn}
         recurringGiving={paystackOn || hubOn}
         dollarGiving={paystackOn}
-        bankDetails={bank ?? null}
         minimumAmount={settings?.minimumGiftAmount ?? 100}
         isTestMode={paystackOn && paystack?.mode === 'test'}
       />
