@@ -18,6 +18,10 @@ export function PublicCursor() {
     const onMove = (e: MouseEvent) => {
       mx = e.clientX
       my = e.clientY
+      // Over a popup the normal pointer takes over (globals.css).
+      const shown = e.target instanceof Element && e.target.closest('dialog') ? 'hidden' : 'visible'
+      if (dotRef.current) dotRef.current.style.visibility = shown
+      if (ringRef.current) ringRef.current.style.visibility = shown
       if (dotRef.current) {
         dotRef.current.style.left = `${mx}px`
         dotRef.current.style.top = `${my}px`

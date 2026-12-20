@@ -440,6 +440,9 @@
 
 @media (min-width: 1024px) {
   .public-site * { cursor: none !important; }
+  /* A popup opens above everything, our drawn cursor included, so the normal pointer is used there. */
+  .public-site dialog, .public-site dialog * { cursor: auto !important; }
+  .public-site dialog :is(a, button:not(:disabled)), .public-site dialog :is(a, button:not(:disabled)) * { cursor: pointer !important; }
 }
 
 /* Prose styles for blog */

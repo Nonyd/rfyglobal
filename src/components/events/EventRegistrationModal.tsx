@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { RollaPayPanel } from '@/components/payments/RollaPayPanel'
+import { openPaystack, paystackPaid } from '@/lib/payments/paystack-popup'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 import { FormSuccessPanel } from '@/components/shared/FormSuccessPanel'
@@ -298,9 +299,12 @@ export function EventRegistrationModal({
           )
           return
         }
-        if (initData.authorizationUrl) {
-          window.location.href = initData.authorizationUrl as string
-        }
+        // The setting changed since this page was opened: RollaPay is always paid in the panel, never on its own page.
+        if (initData.gateway === 'ROLLAPAY') return setOrder(fee)
+        if (!initData.authorizationUrl) return
+        const outcome = await openPaystack(initData.authorizationUrl as string)
+        if (outcome === 'finished' || (await paystackPaid(initData.reference))) paid(initData.reference)
+        else toast("No payment has reached us yet. If you've already paid, we'll email you.")
         return
       }
 
@@ -632,7 +636,7 @@ export function EventRegistrationModal({
                       >
                         {submitting
                           ? requiresPayment
-                            ? 'Redirecting…'
+                            ? 'Opening payment…'
                             : 'Registering…'
                           : requiresPayment
                             ? 'Continue to Payment →'

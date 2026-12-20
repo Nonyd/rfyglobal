@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { BookOpen, Check, Copy, Globe, Landmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { RollaPayPanel } from '@/components/payments/RollaPayPanel'
+import { openPaystack, paystackPaid } from '@/lib/payments/paystack-popup'
 
 type Frequency = 'ONE_TIME' | 'MONTHLY' | 'ANNUAL'
 type BankDetails = {
@@ -133,7 +134,12 @@ export function PartnershipClientPage({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : firstApiError(data.error))
-      if (data.authorizationUrl) window.location.href = data.authorizationUrl as string
+      // The setting changed since this page was opened: RollaPay is always paid in the panel, never on its own page.
+      if (data.gateway === 'ROLLAPAY') return setOrder(gift)
+      if (!data.authorizationUrl) return
+      const outcome = await openPaystack(data.authorizationUrl as string)
+      if (outcome === 'finished' || (await paystackPaid(data.reference))) paid(data.reference)
+      else toast("No payment has reached us yet. If you've already paid, we'll email you.")
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
