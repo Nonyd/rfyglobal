@@ -116,7 +116,7 @@ export async function PATCH(
               sent.error ||
               'The email could not be sent. Check Brevo (API key, sender verification for prayer@rfyglobal.org).',
           },
-          { status: 502 },
+          { status: 503 },
         )
       }
 

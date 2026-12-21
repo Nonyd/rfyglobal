@@ -32,6 +32,7 @@ YouTube "Past Editions" archive (`/live`).
 
 ## Hard rules
 
+- **Never answer 502 or 504 from a route.** Cloudflare swaps them for its own page and our message is lost. Use 503.
 - **No Prisma in middleware.** Middleware imports only `auth.config.ts`, never `@/lib/auth` or `@/lib/db`.
 - `AUTH_TRUST_HOST=true` (also `trustHost: true` in code).
 - Secrets (Brevo, payment keys, YouTube) live in DB settings (Admin → Credentials / Integrations, encrypted with

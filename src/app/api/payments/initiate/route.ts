@@ -6,7 +6,7 @@ import { getPaymentSettings } from '@/lib/payment-settings'
 import { paystackRequest } from '@/lib/paystack'
 import { hubIsOn, startHubPayment } from '@/lib/payments/hub'
 import { clientIp } from '@/lib/client-ip'
-import { strictRatelimit } from '@/lib/ratelimit'
+import { ratelimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,9 +45,10 @@ async function getOrCreateMonthlyPlan(amount: number, currency: string): Promise
 }
 
 export async function POST(req: NextRequest) {
-  const { success } = await strictRatelimit.limit(`payment:${clientIp(req)}`)
+  // Bank transfer, a retry and then card are three starts already, so the strict limit would stop real givers.
+  const { success } = await ratelimit.limit(`payment:${clientIp(req)}`)
   if (!success) {
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    return NextResponse.json({ error: 'Too many tries. Please wait a minute, then try again.' }, { status: 429 })
   }
 
   const body = await req.json()
@@ -94,6 +95,7 @@ async function handlePhasePaystackInitiate(
   } = input
   // RollaPay can't charge a saved card, so monthly and annual gifts stay on Paystack.
   const gateway = viaHub && globalPayment.rollapayEnabled && frequency === 'one_time' ? 'ROLLAPAY' : 'PAYSTACK'
+  const byTransfer = gateway === 'ROLLAPAY' && method === 'transfer'
   let donePath = '/payments/done'
 
   const settings = await getMinimumGiftSettings()
@@ -164,7 +166,7 @@ async function handlePhasePaystackInitiate(
       const payment = await startHubPayment({
         orderId: draftId ?? `gift-${Date.now()}`,
         gateway,
-        transfer: gateway === 'ROLLAPAY' && method === 'transfer',
+        transfer: byTransfer,
         amountMinor: amount,
         email,
         name,
@@ -273,9 +275,14 @@ async function handlePhasePaystackInitiate(
     })
   } catch (err: unknown) {
     console.error('[payments/initiate phase]', err)
+    // The real reason is for the log. Never answer 502 or 504: Cloudflare swaps those for its own page.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Payment initialization failed' },
-      { status: 500 },
+      {
+        error: byTransfer
+          ? 'Bank transfer isn\'t available right now. Choose "Card and more", or try again in a few minutes.'
+          : "The payment couldn't be started. You haven't been charged. Please try again in a minute.",
+      },
+      { status: 503 },
     )
   }
 }

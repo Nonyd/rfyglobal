@@ -20,6 +20,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ cancelled: true })
   } catch (error) {
     console.error('[payments/recurring/cancel]', error)
-    return NextResponse.json({ error: "We couldn't cancel it just now. Please try again in a minute." }, { status: 502 })
+    return NextResponse.json({ error: "We couldn't cancel it just now. Please try again in a minute." }, { status: 503 })
   }
 }
