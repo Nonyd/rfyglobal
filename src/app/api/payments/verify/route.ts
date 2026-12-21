@@ -10,8 +10,9 @@ export const dynamic = 'force-dynamic'
 
 function respond(result: Finalized) {
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
-  const { record, duplicate, message, redirectUrl } = result
-  return NextResponse.json({ success: true, record, duplicate, message, redirectUrl })
+  // Anyone with the reference can ask: never send the giver's details back.
+  const { duplicate, message, redirectUrl } = result
+  return NextResponse.json({ success: true, duplicate, message, redirectUrl })
 }
 
 export async function POST(req: NextRequest) {

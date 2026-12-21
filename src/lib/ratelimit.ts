@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis/cloudflare'
+import { underMemoryLimit } from '@/lib/memory-limit'
 
 function getRedis(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL
@@ -46,19 +47,17 @@ function getStrictRatelimit(): Ratelimit | null {
   return strictSingleton
 }
 
-/** Lazy + skips when Upstash env is missing (local dev / build). */
-export const ratelimit = {
-  limit: (...args: Parameters<Ratelimit['limit']>) => {
-    const l = getRatelimit()
-    if (!l) return Promise.resolve({ success: true } as Awaited<ReturnType<Ratelimit['limit']>>)
-    return l.limit(...args)
-  },
+/** Upstash when it is there and answers; this process's own count always. */
+async function limitBoth(bucket: string, max: number, upstash: Ratelimit | null, key: string): Promise<{ success: boolean }> {
+  if (!underMemoryLimit(`${bucket}:${key}`, max, 60_000)) return { success: false }
+  if (!upstash) return { success: true }
+  try {
+    return { success: (await upstash.limit(key)).success }
+  } catch (error) {
+    console.error('[ratelimit] Upstash:', error)
+    return { success: true }
+  }
 }
 
-export const strictRatelimit = {
-  limit: (...args: Parameters<Ratelimit['limit']>) => {
-    const l = getStrictRatelimit()
-    if (!l) return Promise.resolve({ success: true } as Awaited<ReturnType<Ratelimit['limit']>>)
-    return l.limit(...args)
-  },
-}
+export const ratelimit = { limit: (key: string) => limitBoth('normal', 10, getRatelimit(), key) }
+export const strictRatelimit = { limit: (key: string) => limitBoth('strict', 3, getStrictRatelimit(), key) }

@@ -64,28 +64,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async session(params) {
-      // Hydrate from JWT first (edge-safe config) so the session is never empty if the DB is slow or errors.
-      const session = await authConfig.callbacks.session(params)
-      const { token } = params
-      if (!session.user || !token.sub || token.sub === 'env-admin') return session
-
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params)
+      if (params.user || !token.sub || token.sub === 'env-admin') return token
       try {
         const user = await db.user.findUnique({
           where: { id: token.sub },
-          select: { id: true, role: true, name: true, email: true, isActive: true },
+          select: { role: true, name: true, email: true, isActive: true },
         })
-        if (user?.isActive) {
-          session.user.id = user.id
-          session.user.role = user.role
-          session.user.name = user.name ?? undefined
-          session.user.email = user.email ?? undefined
-        }
+        // Switched off or deleted: their old sign-in stops working at once. (Only null here ends it: a null
+        // session is replaced by the library with one made from the token.)
+        if (!user?.isActive) return null
+        token.role = user.role
+        token.name = user.name
+        token.email = user.email
       } catch (err) {
-        console.error('[auth] session DB lookup failed — using JWT claims only:', err)
+        console.error('[auth] user lookup failed, using the sign-in as it was:', err)
       }
-
-      return session
+      return token
     },
   },
 })

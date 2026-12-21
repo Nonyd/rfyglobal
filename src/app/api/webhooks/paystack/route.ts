@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
-import { createHmac } from 'crypto'
+import { createHmac, timingSafeEqual } from 'crypto'
 import { db } from '@/lib/db'
 import { getPaystackCredentials } from '@/lib/credentials'
 import { notifyPartnerGivingConfirmationIfNeeded } from '@/lib/emails/partner-confirmation'
@@ -17,8 +17,9 @@ export async function POST(req: NextRequest) {
   const signingSecret = (creds.webhookSecret?.trim() || creds.secretKey)?.trim()
   if (!signingSecret) return NextResponse.json({ error: 'Not configured' }, { status: 503 })
 
-  const hash = createHmac('sha512', signingSecret).update(rawBody).digest('hex')
-  if (hash !== signature) {
+  const expected = Buffer.from(createHmac('sha512', signingSecret).update(rawBody).digest('hex'))
+  const given = Buffer.from(signature)
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 

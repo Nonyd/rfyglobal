@@ -1,3 +1,4 @@
+import { clientIp } from '@/lib/client-ip'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { strictRatelimit } from '@/lib/ratelimit'
@@ -14,9 +15,7 @@ function isEmptyRequired(value: unknown): boolean {
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    req.headers.get('x-real-ip') ??
-    'anonymous'
+    clientIp(req)
 
   const { success } = await strictRatelimit.limit(`form-submit:${ip}`)
   if (!success) {

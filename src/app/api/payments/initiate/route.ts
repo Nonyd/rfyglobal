@@ -5,6 +5,7 @@ import { getMinimumGiftSettings, getPaystackCredentials } from '@/lib/credential
 import { getPaymentSettings } from '@/lib/payment-settings'
 import { paystackRequest } from '@/lib/paystack'
 import { hubIsOn, startHubPayment } from '@/lib/payments/hub'
+import { clientIp } from '@/lib/client-ip'
 import { strictRatelimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
@@ -44,8 +45,7 @@ async function getOrCreateMonthlyPlan(amount: number, currency: string): Promise
 }
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'anonymous'
-  const { success } = await strictRatelimit.limit(`payment:${ip}`)
+  const { success } = await strictRatelimit.limit(`payment:${clientIp(req)}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   }
@@ -112,11 +112,11 @@ async function handlePhasePaystackInitiate(
 
   let callbackUrl = rawCallback ?? `${appUrl}/partner/verify`
   let metaPayload: Record<string, unknown> = {
+    ...(metadata ?? {}),
     donor_name: name,
     name,
     type,
     frequency,
-    ...(metadata ?? {}),
   }
 
   if (type === 'event') {

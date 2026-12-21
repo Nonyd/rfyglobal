@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { canAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -10,6 +11,7 @@ export async function PATCH(
 ) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!canAccess(session.user.role, 'integrations')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { service } = await params
   const { isActive } = (await req.json()) as { isActive: boolean }
@@ -28,6 +30,7 @@ export async function DELETE(
 ) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!canAccess(session.user.role, 'integrations')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { service } = await params
   await db.credential.deleteMany({ where: { service } })

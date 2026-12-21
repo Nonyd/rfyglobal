@@ -6,6 +6,9 @@ import { automationToday } from '../src/lib/automation-date.ts'
 import { resolveUploadPath, UPLOADS_DIR } from '../src/lib/upload-local.ts'
 import { createHmac } from 'node:crypto'
 import { manageToken, readManageToken } from '../src/lib/payments/manage-link.ts'
+import { givingTypeOf, matchesRecord } from '../src/lib/payments/paid-check.ts'
+import { clientIp } from '../src/lib/client-ip.ts'
+import { underMemoryLimit } from '../src/lib/memory-limit.ts'
 import { isSignedByHub } from '../src/lib/payments/hub-signature.ts'
 import { audioSlug, audioExtension, isAcceptedAudio, isValidUploadId, titleFromFileName } from '../src/lib/audio-media.ts'
 
@@ -66,4 +69,28 @@ test('a manage link opens only its own gift', () => {
   assert.equal(readManageToken(token.replace('cmx', 'cmy'), 'secret'), null)
   for (const bad of ['', id, `${id}.`, `${token}.x`, '../x.y']) assert.equal(readManageToken(bad, 'secret'), null)
   assert.equal(readManageToken(manageToken(id, ''), ''), null)
+})
+
+test("a small gift can't pass itself off as a paid event registration", () => {
+  assert.equal(givingTypeOf({ givingType: 'partnership' }, { type: 'event', eventId: 'e1' }), 'partnership')
+  assert.equal(givingTypeOf({ givingType: 'event' }, {}), 'event')
+  assert.equal(givingTypeOf({}, { type: 'event' }), 'event')
+  assert.equal(givingTypeOf({}, {}), 'partnership')
+  assert.ok(matchesRecord({ amount: 1500.5, currency: 'NGN' }, { amount: 150050, currency: 'NGN' }))
+  assert.ok(!matchesRecord({ amount: 1500, currency: 'NGN' }, { amount: 100, currency: 'NGN' }))
+  assert.ok(!matchesRecord({ amount: 1500, currency: 'NGN' }, { amount: 150000, currency: 'USD' }))
+})
+
+test('the visitor address comes from the proxies, not from what the visitor sent', () => {
+  const ip = (chain) => clientIp({ headers: new Headers(chain ? { 'x-forwarded-for': chain } : {}) })
+  assert.equal(ip('1.1.1.1, 102.89.1.2, 172.70.1.1'), '102.89.1.2')
+  assert.equal(ip('1.1.1.1, 102.89.1.2'), '102.89.1.2')
+  assert.equal(ip('102.89.1.2'), '102.89.1.2')
+  assert.equal(ip(''), 'unknown')
+})
+
+test('the in-process limit blocks, then lets go when the window has passed', () => {
+  assert.deepEqual([1, 2, 3, 4].map((n) => underMemoryLimit('t', 3, 1000, n)), [true, true, true, false])
+  assert.ok(underMemoryLimit('t', 3, 1000, 1500))
+  assert.ok(underMemoryLimit('other', 3, 1000, 4))
 })

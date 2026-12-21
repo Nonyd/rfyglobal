@@ -2,6 +2,7 @@ import type { GivingRecord, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEventRegistrationEmail } from '@/lib/emails/event-registration'
 import { notifyPartnerGivingConfirmationIfNeeded } from '@/lib/emails/partner-confirmation'
+import { givingTypeOf, matchesRecord } from '@/lib/payments/paid-check'
 import { extractMappedEventFields } from '@/lib/event-registration-map'
 import { createNotification, notifyPartnerGiftOnce } from '@/lib/notify'
 
@@ -26,14 +27,11 @@ export async function finalizePayment(transaction: PaidTransaction): Promise<Fin
   const metaRaw = transaction.metadata ?? {}
   const prior = await db.givingRecord.findUnique({ where: { reference: transaction.reference } })
   const priorMeta = (prior?.meta as Record<string, unknown>) ?? {}
-  const givingType =
-    (metaRaw.type as string) ??
-    (metaRaw.givingType as string) ??
-    (priorMeta.givingType as string) ??
-    (priorMeta.type as string) ??
-    'partnership'
-
   if (prior?.status === 'SUCCESS') return alreadyDone(prior)
+  if (prior && !matchesRecord(prior, transaction)) {
+    return { ok: false, status: 409, error: "This payment doesn't match what was asked for. Please contact us." }
+  }
+  const givingType = givingTypeOf(priorMeta, metaRaw)
 
   const email = transaction.customer?.email ?? (metaRaw.email as string) ?? prior?.donorEmail ?? ''
   const name = (metaRaw.name as string) ?? (metaRaw.donor_name as string) ?? prior?.donorName ?? 'Anonymous'
@@ -45,8 +43,9 @@ export async function finalizePayment(transaction: PaidTransaction): Promise<Fin
   }
 
   if (givingType === 'event') {
-    const eventId = (metaRaw.eventId as string | undefined) ?? (priorMeta.eventId as string | undefined)
-    const draftId = (metaRaw.draftId as string | undefined) ?? (priorMeta.draftId as string | undefined)
+    // Only from our own record: that is where the fee was checked against the event.
+    const eventId = priorMeta.eventId as string | undefined
+    const draftId = priorMeta.draftId as string | undefined
     if (!eventId || !draftId) return { ok: false, status: 400, error: 'Invalid event payment metadata' }
 
     const [event, draft, formFields] = await Promise.all([

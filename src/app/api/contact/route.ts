@@ -1,3 +1,4 @@
+import { clientIp } from '@/lib/client-ip'
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, getTemplateHtml, getTemplateSubject } from '@/lib/brevo'
 import { EMAIL_SENDERS } from '@/lib/email-senders'
@@ -27,9 +28,7 @@ const ContactSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const ip =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-      req.headers.get('x-real-ip') ??
-      'anonymous'
+      clientIp(req)
 
     const { success } = await strictRatelimit.limit(`contact:${ip}`)
     if (!success) {

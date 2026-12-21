@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cancelHubSubscription } from '@/lib/payments/hub'
 import { subscriptionFromToken } from '@/lib/payments/recurring'
+import { clientIp } from '@/lib/client-ip'
 import { strictRatelimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
@@ -8,8 +9,7 @@ export const dynamic = 'force-dynamic'
 
 /** Stops the gift named by the donor's link. The hub then tells us, which records it and emails them. */
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'anonymous'
-  const { success } = await strictRatelimit.limit(`cancel-gift:${ip}`)
+  const { success } = await strictRatelimit.limit(`cancel-gift:${clientIp(req)}`)
   if (!success) return NextResponse.json({ error: 'Too many requests. Try again in a minute.' }, { status: 429 })
 
   const { token } = (await req.json().catch(() => ({}))) as { token?: unknown }

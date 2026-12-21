@@ -1,3 +1,4 @@
+import { clientIp } from '@/lib/client-ip'
 import { NextRequest, NextResponse } from 'next/server'
 import { EmailType, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
@@ -24,9 +25,7 @@ const JoinSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    req.headers.get('x-real-ip') ??
-    'anonymous'
+    clientIp(req)
   const { success } = await strictRatelimit.limit(`join:${ip}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests. Please wait.' }, { status: 429 })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { canAccess } from '@/lib/permissions'
 import { logActivity } from '@/lib/activity'
 import { decrypt, encrypt, maskSecret } from '@/lib/encryption'
 
@@ -19,6 +20,7 @@ const NON_SECRET_KEYS = new Set([
 export async function GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!canAccess(session.user.role, 'integrations')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const records = await db.credential.findMany({ orderBy: { service: 'asc' } })
 
@@ -45,6 +47,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!canAccess(session.user.role, 'integrations')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = (await req.json()) as {
     service?: string
