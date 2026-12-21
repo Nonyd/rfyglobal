@@ -48,6 +48,12 @@ export async function forbidUnlessCanAccess(
   return null
 }
 
+/** For public GETs that show more to admins: true when this visitor may use the module. Never refuses anyone. */
+export async function sessionCanAccess(session: Session | null, moduleKey: string): Promise<boolean> {
+  if (!session?.user) return false
+  return (await forbidUnlessCanAccess(session, moduleKey)) === null
+}
+
 /** Allow route when the user has any of the listed module permissions. */
 export async function forbidUnlessCanAccessAny(
   session: Session | null,

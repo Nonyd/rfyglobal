@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { paramId } from '@/lib/api-route-params'
 import { logActivity } from '@/lib/activity'
@@ -19,6 +20,8 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'blog')
+  if (denied) return denied
 
   const id = await paramId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
@@ -66,6 +69,8 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: str
   try {
     const session = await auth()
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const denied = await forbidUnlessCanAccess(session, 'blog')
+    if (denied) return denied
 
     const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })

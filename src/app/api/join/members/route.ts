@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
@@ -7,6 +8,8 @@ export const runtime = 'nodejs'
 export async function GET(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'members')
+  if (denied) return denied
 
   const { searchParams } = new URL(req.url)
   const format = searchParams.get('format')

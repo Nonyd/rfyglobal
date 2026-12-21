@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { UpdateScriptureSchema } from '@/lib/validations/scripture'
@@ -11,6 +12,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'scripture')
+  if (denied) return denied
 
   const body = await req.json()
   const parsed = UpdateScriptureSchema.safeParse(body)
@@ -46,6 +49,8 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'scripture')
+  if (denied) return denied
 
   const existing = await db.scripture.findUnique({ where: { id: params.id } })
   await db.scripture.delete({ where: { id: params.id } })

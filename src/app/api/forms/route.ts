@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { CreateFormSchema } from '@/lib/validations/form'
@@ -9,6 +10,8 @@ export const runtime = 'nodejs'
 export async function GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'forms')
+  if (denied) return denied
 
   const forms = await db.form.findMany({
     include: { _count: { select: { submissions: true, fields: true } } },
@@ -21,6 +24,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'forms')
+  if (denied) return denied
 
   const body = await req.json()
   const parsed = CreateFormSchema.safeParse(body)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess, sessionCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { CreateScriptureSchema } from '@/lib/validations/scripture'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const session = await auth()
-  if (session) {
+  if (await sessionCanAccess(session, 'scripture')) {
     const scriptures = await db.scripture.findMany({
       orderBy: [{ scheduledAt: 'desc' }, { createdAt: 'desc' }],
     })
@@ -27,6 +28,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'scripture')
+  if (denied) return denied
 
   const body = await req.json()
   const parsed = CreateScriptureSchema.safeParse(body)

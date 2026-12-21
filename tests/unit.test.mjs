@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { automationToday } from '../src/lib/automation-date.ts'
-import { resolveUploadPath, UPLOADS_DIR } from '../src/lib/upload-local.ts'
+import { moduleForUploadUrl, resolveUploadPath, UPLOADS_DIR } from '../src/lib/upload-local.ts'
 import { createHmac } from 'node:crypto'
 import { manageToken, readManageToken } from '../src/lib/payments/manage-link.ts'
 import { givingTypeOf, matchesRecord } from '../src/lib/payments/paid-check.ts'
@@ -22,6 +22,16 @@ test('automationToday uses Lagos time, not the server clock', () => {
   })
   assert.equal(automationToday(new Date('2027-01-01T00:30:00Z')).iso, '2027-01-01')
   assert.equal(automationToday(new Date('2026-12-31T22:59:00Z')).iso, '2026-12-31')
+})
+
+test('moduleForUploadUrl finds the module that owns a file, however the address is written', () => {
+  assert.equal(moduleForUploadUrl('/uploads/gallery/a.jpg'), 'gallery')
+  assert.equal(moduleForUploadUrl('/uploads/portraits/a.jpg'), 'cms')
+  assert.equal(moduleForUploadUrl('/uploads//blog/covers/a.jpg'), 'blog')
+  assert.equal(moduleForUploadUrl(String.raw`/uploads/\events\a.jpg`), 'events')
+  for (const unknown of [undefined, '', '/uploads/a.jpg', '/uploads/gallery-old/a.jpg', 'https://x.com/uploads/gallery/a.jpg']) {
+    assert.equal(moduleForUploadUrl(unknown), null)
+  }
 })
 
 test('resolveUploadPath stays inside the uploads folder', () => {

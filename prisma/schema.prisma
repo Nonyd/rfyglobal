@@ -22,6 +22,13 @@ model User {
   activityLogs ActivityLog[]
 }
 
+/// Sign-ins that were signed out, by the `sid` in their cookie. Rows are never cleaned up: middleware can't read the
+/// database, so it can keep renewing an old cookie, which would work again if its row were deleted.
+model EndedSession {
+  id      String   @id
+  endedAt DateTime @default(now())
+}
+
 enum Role {
   SUPER_ADMIN
   ADMIN

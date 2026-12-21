@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess, sessionCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
 
   const where: Prisma.GalleryImageWhereInput = {}
 
-  if (!session || !includeHidden) {
+  if (!includeHidden || !(await sessionCanAccess(session, 'gallery'))) {
     where.isActive = true
   }
 
@@ -113,6 +114,8 @@ type BulkImagesPayload = {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'gallery')
+  if (denied) return denied
 
   const body = (await req.json()) as Partial<SingleImagePayload> & Partial<BulkImagesPayload>
 

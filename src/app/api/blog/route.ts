@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess, sessionCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { CreatePostSchema } from '@/lib/validations/blog'
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   const limit = parseInt(searchParams.get('limit') ?? '9', 10)
   const skip = (page - 1) * limit
 
-  const where = session ? {} : { isPublished: true }
+  const isEditor = await sessionCanAccess(session, 'blog')
+  const where = isEditor ? {} : { isPublished: true }
 
   const [posts, total] = await Promise.all([
     db.post.findMany({
@@ -41,6 +43,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'blog')
+  if (denied) return denied
 
   const body = await req.json()
   const parsed = CreatePostSchema.safeParse(body)

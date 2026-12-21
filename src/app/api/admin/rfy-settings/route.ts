@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { maskSecret } from '@/lib/encryption'
 import { normalizeApiKey, normalizePlaylistId } from '@/lib/rfy-youtube-sync'
@@ -34,6 +35,8 @@ function normalizeSettingValue(key: SettingKey, raw: string): string {
 export async function GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'integrations')
+  if (denied) return denied
 
   const records = await db.rfySetting.findMany({
     where: { key: { in: [...ALLOWED_KEYS] } },
@@ -56,6 +59,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'integrations')
+  if (denied) return denied
 
   const body = (await req.json()) as {
     key?: string

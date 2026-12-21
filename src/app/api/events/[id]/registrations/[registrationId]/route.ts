@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 
@@ -12,6 +13,8 @@ export async function DELETE(
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const event = await db.event.findFirst({
     where: { OR: [{ slug: params.id }, { id: params.id }] },

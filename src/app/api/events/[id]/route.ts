@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { eventLookupWhere, slugFromTitleCity } from '@/lib/event-slug'
@@ -21,6 +22,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
   const raw = await req.json()
   const body: Record<string, unknown> = { ...raw }
   if (typeof body.date === 'string') body.date = new Date(body.date)
@@ -56,6 +59,8 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const existing = await db.event.findUnique({ where: { id: params.id } })
   await db.event.delete({ where: { id: params.id } })

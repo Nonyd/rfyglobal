@@ -97,4 +97,30 @@ export const UPLOAD_FOLDER_SUBDIRS = {
 
 export type UploadFolderKey = keyof typeof UPLOAD_FOLDER_SUBDIRS
 
+/** The admin module whose screens upload to each folder. `/api/upload` is shared, so access depends on the folder. */
+export const UPLOAD_FOLDER_MODULES: Record<UploadFolderKey, string> = {
+  blogCover: 'blog',
+  blogInline: 'blog',
+  scriptureAudio: 'scripture',
+  studyMaterial: 'study',
+  gallery: 'gallery',
+  cms: 'cms',
+  portraits: 'cms',
+  eventImage: 'events',
+  testimony: 'testimonies',
+  homeCarousel: 'cms',
+  mediaAudio: 'media',
+}
+
+/** Module that owns an uploaded file, from its `/uploads/...` address; null when it is in none of our folders. */
+export function moduleForUploadUrl(url: string | undefined): string | null {
+  if (!url?.startsWith('/uploads/')) return null
+  // Split the same way as resolveUploadPath, so both agree on which file is meant.
+  const file = url.slice('/uploads/'.length).split(/[\\/]+/).filter(Boolean).join('/')
+  for (const [key, subDir] of Object.entries(UPLOAD_FOLDER_SUBDIRS)) {
+    if (file.startsWith(`${subDir}/`)) return UPLOAD_FOLDER_MODULES[key as UploadFolderKey]
+  }
+  return null
+}
+
 export { UPLOADS_DIR }

@@ -1,6 +1,7 @@
 import type { FieldType, Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
@@ -36,6 +37,8 @@ export async function PATCH(
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const event = await resolveEvent(params.id)
   if (!event) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -110,6 +113,8 @@ export async function DELETE(
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const event = await resolveEvent(params.id)
   if (!event) return NextResponse.json({ error: 'Not found' }, { status: 404 })

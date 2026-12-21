@@ -13,7 +13,7 @@ YouTube "Past Editions" archive (`/live`).
 - `params`, `searchParams`, `cookies()` and `headers()` are promises: always `await` them. `ssr: false` only works in a client
   component (see `ConfessionPageLoader`). Keep `htmlLimitedBots: /.*/` in `next.config.mjs`: it keeps titles and descriptions in
   `<head>` for AI crawlers. Keep the webpack external for `@resvg/resvg-js`, and `sharp` at 0.35.5 or newer.
-- Prisma 5 + PostgreSQL (39 models, `prisma/schema.prisma`; **no `prisma/migrations/`** — schema is applied with `db push`)
+- Prisma 5 + PostgreSQL (41 models, `prisma/schema.prisma`; **no `prisma/migrations/`** — schema is applied with `db push`)
 - NextAuth v5 beta, credentials provider, JWT sessions. Edge-safe split: `src/lib/auth.config.ts` (no DB, used by
   middleware) + `src/lib/auth.ts` (adds credentials provider + DB role lookup). `trustHost: true`.
 - Email: Brevo HTTP API (`src/lib/brevo.ts`), key from DB credentials with `BREVO_API_KEY` env fallback. Not SMTP.
@@ -86,7 +86,12 @@ never used; their `PaymentGateway` enum values stay because dropping them needs 
 - Scripture share image: `src/app/api/og/scripture/route.tsx`, font in `assets/fonts/` (read from the app folder at runtime; satori can't read woff2).
 - Update schemas (`src/lib/validations/*`): never `.partial()` a schema that has `.default()`, or every update resets the fields it
   left out. Put defaults only on the Create schema; `tests/validation.test.mjs` checks it.
-- Admin ACL: `src/middleware.ts` route→permission map + `src/lib/permissions.ts`.
+- Admin ACL: `src/middleware.ts` route→permission map + `src/lib/permissions.ts`. Middleware covers only `/admin` and `/api/admin`, so
+  every other admin handler must `await forbidUnlessCanAccess(session, '<module>')` itself (`src/lib/admin-api-access.ts`); being signed
+  in is never enough. Public GETs that show admins more (drafts, hidden rows) use `await sessionCanAccess()`. `/api/upload` is shared:
+  the folder decides the module (`UPLOAD_FOLDER_MODULES`), so a new folder needs an entry there.
+- Signing out: each sign-in has a `sid` in its cookie; sign-out saves it in `EndedSession` and `auth()` refuses it from then on. Never
+  delete those rows: middleware can't see them and would keep an old cookie alive.
 
 ## Automations (one daily cron hit)
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { ContentType } from '@prisma/client'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 
 function revalidatePublicSite() {
@@ -39,6 +40,8 @@ function parseContentType(raw: unknown): ContentType {
 export async function GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'cms')
+  if (denied) return denied
 
   const content = await db.siteContent.findMany({ orderBy: { key: 'asc' } })
   return NextResponse.json(content)
@@ -51,6 +54,8 @@ export async function POST(req: NextRequest) {
 
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'cms')
+  if (denied) return denied
 
   const body = (await req.json()) as { key?: string; value?: string; type?: string }
   const { key, value, type } = body
@@ -75,6 +80,8 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'cms')
+  if (denied) return denied
 
   const { key } = (await req.json()) as { key?: string }
   if (!key) return NextResponse.json({ error: 'key required' }, { status: 400 })

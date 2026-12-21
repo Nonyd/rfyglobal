@@ -13,8 +13,9 @@ type NextAuthRequest = NextRequest & { auth: Session | null }
  * Middleware runs on the Edge with the Prisma-free `authConfig`, so `req.auth` only carries the JWT `role`,
  * which can be stale. The `/api/auth/session` route runs on Node and hydrates role from
  * the DB — use it for ACL so SUPER_ADMIN / role changes match the admin UI.
+ * Returns null when that route says the sign-in is over (signed out, or the user was switched off).
  */
-async function roleForAdminAcl(req: NextAuthRequest): Promise<string> {
+async function roleForAdminAcl(req: NextAuthRequest): Promise<string | null> {
   try {
     const sessionUrl = new URL('/api/auth/session', req.nextUrl.origin)
     const res = await fetch(sessionUrl, {
@@ -22,7 +23,10 @@ async function roleForAdminAcl(req: NextAuthRequest): Promise<string> {
       cache: 'no-store',
     })
     if (res.ok) {
-      const data = (await res.json()) as { user?: { role?: string } }
+      const data = (await res.json()) as { user?: { role?: string } } | null
+      // It clears the cookie when it refuses it. No session without that means it didn't see the cookie: use the JWT.
+      const refused = res.headers.getSetCookie().some((c) => /session-token[^=]*=;/.test(c))
+      if (!data && refused) return null
       const r = data?.user?.role
       if (typeof r === 'string' && r.trim()) return r.trim()
     }
@@ -110,7 +114,8 @@ export default auth(async (req) => {
   }
 
   if (isAdminRoute || isApiAdminRoute) {
-    if (!req.auth) {
+    const role = req.auth ? await roleForAdminAcl(req) : null
+    if (role === null) {
       if (pathname.startsWith('/api/admin')) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
       }
@@ -118,8 +123,6 @@ export default auth(async (req) => {
       loginUrl.searchParams.set('callbackUrl', pathname)
       return NextResponse.redirect(loginUrl)
     }
-
-    const role = await roleForAdminAcl(req)
 
     const pathForAcl = pathname.startsWith('/api/admin')
       ? pathname.replace(/^\/api\/admin/, '/admin')

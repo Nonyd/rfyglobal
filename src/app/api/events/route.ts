@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess, sessionCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity'
 import { slugFromTitleCity } from '@/lib/event-slug'
@@ -11,11 +12,12 @@ export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {
   const session = await auth()
+  const canManage = await sessionCanAccess(session, 'events')
   const { searchParams } = new URL(req.url)
   const city = searchParams.get('city')
 
   const where: Prisma.EventWhereInput = {}
-  if (!session) {
+  if (!canManage) {
     where.isActive = true
     where.date = { gte: getEventActiveCutoff() }
   }
@@ -26,7 +28,7 @@ export async function GET(req: NextRequest) {
   const events = await db.event.findMany({
     where,
     orderBy: { date: 'asc' },
-    ...(session
+    ...(canManage
       ? { include: { _count: { select: { registrations: true } } } }
       : {}),
   })
@@ -37,6 +39,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const body = await req.json()
   const parsed = CreateEventSchema.safeParse(body)

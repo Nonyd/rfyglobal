@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
@@ -15,6 +16,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'cms')
+  if (denied) return denied
 
   const body = (await req.json()) as PatchBody
   const data: Record<string, unknown> = {}
@@ -35,6 +38,8 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: s
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'cms')
+  if (denied) return denied
 
   await db.homeCarouselSlide.delete({ where: { id: params.id } })
   return NextResponse.json({ success: true })

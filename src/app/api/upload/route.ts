@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 import {
   deleteFromStorage,
   uploadBase64ToStorage,
   type UploadResourceType,
 } from '@/lib/upload-storage'
-import { UPLOAD_FOLDER_SUBDIRS, type UploadFolderKey } from '@/lib/upload-local'
+import {
+  moduleForUploadUrl,
+  UPLOAD_FOLDER_MODULES,
+  UPLOAD_FOLDER_SUBDIRS,
+  type UploadFolderKey,
+} from '@/lib/upload-local'
 
 export const runtime = 'nodejs'
 
@@ -31,6 +37,9 @@ export async function POST(req: NextRequest) {
   if (!UPLOAD_FOLDER_SUBDIRS[folder]) {
     return NextResponse.json({ error: 'Invalid folder' }, { status: 400 })
   }
+
+  const denied = await forbidUnlessCanAccess(session, UPLOAD_FOLDER_MODULES[folder])
+  if (denied) return denied
 
   const extFromMime = file.match(/^data:([^;]+);base64,/)?.[1]
   const extMap: Record<string, string> = {
@@ -98,6 +107,11 @@ export async function DELETE(req: NextRequest) {
     url?: string
     resourceType?: UploadResourceType
   }
+
+  // Same choice of address as deleteFromStorage. A file in no known folder is SUPER_ADMIN only.
+  const target = body.url?.startsWith('/uploads/') ? body.url : body.publicId
+  const denied = await forbidUnlessCanAccess(session, moduleForUploadUrl(target) ?? 'unknown-folder')
+  if (denied) return denied
 
   try {
     await deleteFromStorage(body)

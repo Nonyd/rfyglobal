@@ -1,6 +1,7 @@
 import type { FieldType } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { forbidUnlessCanAccess, sessionCanAccess } from '@/lib/admin-api-access'
 import { db } from '@/lib/db'
 import { ensureDefaultEventFields } from '@/lib/event-form-fields'
 import { z } from 'zod'
@@ -46,8 +47,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   })
 
   // Public requests get only active fields
-  // Authenticated admin requests get all fields
-  if (!session) {
+  // Admins with the events module get all fields
+  if (!(await sessionCanAccess(session, 'events'))) {
     return NextResponse.json(fields.filter((f) => f.isActive))
   }
 
@@ -58,6 +59,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = await forbidUnlessCanAccess(session, 'events')
+  if (denied) return denied
 
   const event = await db.event.findFirst({
     where: { OR: [{ slug: params.id }, { id: params.id }] },

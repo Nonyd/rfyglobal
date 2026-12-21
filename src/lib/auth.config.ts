@@ -16,6 +16,9 @@ export const authConfig = {
   providers: [],
   callbacks: {
     async jwt({ token, user }) {
+      // Names this sign-in. It survives every cookie refresh, so signing out can end all copies of the cookie
+      // (see `signOut` in auth.ts). Sign-ins from before this existed get one at their next refresh.
+      if (user || typeof token.sid !== 'string') token.sid = crypto.randomUUID()
       if (user) {
         token.sub = user.id
         if ('role' in user && user.role) {
