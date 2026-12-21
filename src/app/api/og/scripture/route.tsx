@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import satori from 'satori'
@@ -5,6 +7,9 @@ import { Resvg } from '@resvg/resvg-js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+/** Kept in the repository, so the image never depends on a download. satori reads ttf, otf and woff, not woff2. */
+const FONT_PATH = path.join(process.cwd(), 'assets/fonts/Inter-Regular.ttf')
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -27,10 +32,7 @@ export async function GET(req: NextRequest) {
 
   const displayText = text.length > 180 ? `${text.slice(0, 177)}…` : text
 
-  const fontRes = await fetch(
-    'https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff',
-  )
-  const fontData = await fontRes.arrayBuffer()
+  const fontData = await readFile(FONT_PATH)
 
   const svg = await satori(
     (

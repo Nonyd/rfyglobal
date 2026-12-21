@@ -83,6 +83,9 @@ never used; their `PaymentGateway` enum values stay because dropping them needs 
   FeaturedEvent or `NextGatheringNotice` when no event is upcoming,
   GalleryStrip with GSAP ScrollTrigger horizontal scroll, HomeCarousel, PastEditions).
 - Gallery: `src/components/gallery/*` (CSS `columns-*` masonry, IntersectionObserver infinite scroll).
+- Scripture share image: `src/app/api/og/scripture/route.tsx`, font in `assets/fonts/` (read from the app folder at runtime; satori can't read woff2).
+- Update schemas (`src/lib/validations/*`): never `.partial()` a schema that has `.default()`, or every update resets the fields it
+  left out. Put defaults only on the Create schema; `tests/validation.test.mjs` checks it.
 - Admin ACL: `src/middleware.ts` route→permission map + `src/lib/permissions.ts`.
 
 ## Automations (one daily cron hit)
@@ -105,7 +108,7 @@ Separate older endpoints: `api/cron/devotional`, `api/cron/event-reminders` (man
    before closing the Cloudinary account.
 2. Production must set `UPLOAD_DIR` and move `public/uploads` there; until then the fallback keeps working.
 3. No birthday-*month* email exists, only birthday-day. There are 15 template keys, not 8.
-4. Tests are thin: `tests/unit.test.mjs` (pure helpers) + `scripts/smoke.mjs` (live HTTP checks). No DB tests.
+4. Tests are thin: `tests/unit.test.mjs` (pure helpers), `tests/validation.test.mjs` (update schemas) + `scripts/smoke.mjs` (live HTTP checks). No DB tests.
 
 ## Working style
 
