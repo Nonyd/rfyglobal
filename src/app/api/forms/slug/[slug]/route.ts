@@ -3,7 +3,8 @@ import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
-export async function GET(_req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   const form = await db.form.findUnique({
     where: { slug: params.slug, isActive: true },
     include: { fields: { orderBy: { order: 'asc' } } },

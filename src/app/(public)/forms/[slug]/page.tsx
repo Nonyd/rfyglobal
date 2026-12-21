@@ -4,11 +4,12 @@ import { db } from '@/lib/db'
 import { PublicFormRenderer } from '@/components/forms/PublicFormRenderer'
 import { PublicPageShell } from '@/components/layout/PublicPageShell'
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string }
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>
+  }
+): Promise<Metadata> {
+  const params = await props.params
   const form = await db.form.findUnique({ where: { slug: params.slug, isActive: true } })
   return {
     title: form ? `${form.title} — Room For You` : 'Form',
@@ -16,7 +17,8 @@ export async function generateMetadata({
   }
 }
 
-export default async function PublicFormPage({ params }: { params: { slug: string } }) {
+export default async function PublicFormPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   const form = await db.form.findUnique({
     where: { slug: params.slug, isActive: true },
     include: { fields: { orderBy: { order: 'asc' } } },

@@ -96,6 +96,9 @@ const nextConfig = {
 
   productionBrowserSourceMaps: false,
 
+  /** Titles and descriptions always go in <head>. Streamed ones land in <body>, where AI crawlers miss them. */
+  htmlLimitedBots: /.*/,
+
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals.push('@resvg/resvg-js')

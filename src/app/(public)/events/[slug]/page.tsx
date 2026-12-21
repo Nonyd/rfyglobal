@@ -10,11 +10,12 @@ import type { Metadata } from 'next'
 import { DEFAULT_OG_IMAGE } from '@/lib/seo'
 import { getEventActiveCutoff } from '@/lib/event-utils'
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string }
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>
+  }
+): Promise<Metadata> {
+  const params = await props.params
   const event = await db.event.findFirst({
     where: {
       OR: [{ slug: params.slug }, { id: params.slug }],
@@ -55,11 +56,12 @@ export async function generateMetadata({
   }
 }
 
-export default async function SingleEventPage({
-  params,
-}: {
-  params: { slug: string }
-}) {
+export default async function SingleEventPage(
+  props: {
+    params: Promise<{ slug: string }>
+  }
+) {
+  const params = await props.params
   const event = await db.event.findFirst({
     where: {
       isActive: true,

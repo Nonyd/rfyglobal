@@ -4,7 +4,8 @@ import { ChevronLeft } from 'lucide-react'
 import { db } from '@/lib/db'
 import { FormEntriesTable } from '@/components/admin/forms/FormEntriesTable'
 
-export default async function FormEntriesPage({ params }: { params: { id: string } }) {
+export default async function FormEntriesPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const form = await db.form.findUnique({
     where: { id: params.id },
     include: {

@@ -7,13 +7,13 @@ import { paramId } from '@/lib/api-route-params'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     const session = await auth()
     const denied = await forbidUnlessCanAccess(session, 'messages')
     if (denied) return denied
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     const thread = await db.messageThread.findUnique({

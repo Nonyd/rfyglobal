@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: 'Your gift', robots: { index: false, 
 
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Africa/Lagos' })
 
-export default async function ManageGiftPage({ params }: { params: { token: string } }) {
+export default async function ManageGiftPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params
   const id = subscriptionFromToken(decodeURIComponent(params.token))
   if (!id) notFound()
   let gift: HubSubscription | null = null

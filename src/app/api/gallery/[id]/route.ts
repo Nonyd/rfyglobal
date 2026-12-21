@@ -16,7 +16,8 @@ type PatchBody = {
   isActive?: boolean
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -45,7 +46,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json(image)
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -65,7 +67,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   return NextResponse.json({ success: true })
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const methodOverride = req.headers.get('X-HTTP-Method-Override')
   if (methodOverride === 'DELETE') return DELETE(req, ctx)
   if (methodOverride === 'PATCH') return PATCH(req, ctx)

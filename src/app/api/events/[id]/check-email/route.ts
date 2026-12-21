@@ -3,7 +3,8 @@ import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const { searchParams } = new URL(req.url)
   const email = searchParams.get('email')
 

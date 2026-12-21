@@ -13,14 +13,14 @@ async function testimonyId(params: { id: string } | Promise<{ id: string }>): Pr
 
 export async function PATCH(
   req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth()
     const denied = await forbidUnlessCanAccess(session, 'testimonies')
     if (denied) return denied
 
-    const id = await testimonyId(ctx.params)
+    const id = await testimonyId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Invalid testimony id' }, { status: 400 })
 
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
@@ -71,14 +71,14 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth()
     const denied = await forbidUnlessCanAccess(session, 'testimonies')
     if (denied) return denied
 
-    const id = await testimonyId(ctx.params)
+    const id = await testimonyId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Invalid testimony id' }, { status: 400 })
 
     await db.testimony.delete({ where: { id } })
@@ -92,7 +92,7 @@ export async function DELETE(
   }
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const methodOverride = req.headers.get('X-HTTP-Method-Override')
   if (methodOverride === 'DELETE') return DELETE(req, ctx)
   if (methodOverride === 'PATCH') return PATCH(req, ctx)

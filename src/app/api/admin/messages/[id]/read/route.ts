@@ -5,7 +5,8 @@ import { forbidUnlessCanAccess } from '@/lib/admin-api-access'
 
 export const runtime = 'nodejs'
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'messages')
   if (denied) return denied

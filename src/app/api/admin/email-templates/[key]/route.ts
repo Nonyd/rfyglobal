@@ -8,10 +8,8 @@ import { isBuiltInTemplateKey, resolveEmailTemplateRecord } from '@/lib/email-te
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { key: string } },
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params
   const session = await auth()
   const denied = await forbidUnlessCanAccessAny(session, ['messages', 'email-templates'])
   if (denied) return denied
@@ -28,10 +26,8 @@ export async function GET(
   return NextResponse.json(resolved)
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { key: string } },
-) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'email-templates')
   if (denied) return denied

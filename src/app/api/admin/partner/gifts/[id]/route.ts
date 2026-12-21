@@ -7,12 +7,12 @@ import { paramId } from '@/lib/api-route-params'
 
 export const runtime = 'nodejs'
 
-export async function DELETE(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'partnership')
   if (denied) return denied
 
-  const id = await paramId(ctx.params)
+  const id = await paramId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
   try {
@@ -27,7 +27,7 @@ export async function DELETE(_req: NextRequest, ctx: { params: { id: string } | 
   }
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   if (req.headers.get('X-HTTP-Method-Override') === 'DELETE') {
     return DELETE(req, ctx)
   }

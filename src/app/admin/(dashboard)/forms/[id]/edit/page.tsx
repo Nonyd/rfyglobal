@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
 import { FormBuilderEditor } from '@/components/admin/forms/FormBuilderEditor'
 
-export default async function EditFormPage({ params }: { params: { id: string } }) {
+export default async function EditFormPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const form = await db.form.findUnique({
     where: { id: params.id },
     include: { fields: { orderBy: { order: 'asc' } } },

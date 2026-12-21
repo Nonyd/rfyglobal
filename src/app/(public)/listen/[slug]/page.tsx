@@ -14,7 +14,7 @@ import { AUDIO_NOT_BROWSER_PLAYABLE, audioExtension } from '@/lib/audio-media'
 // Admin edits call revalidatePath(`/listen/<slug>`); this is the fallback refresh.
 export const revalidate = 60
 
-type Props = { params: { slug: string } }
+type Props = { params: Promise<{ slug: string }> }
 
 async function getTrack(slug: string) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null
@@ -24,7 +24,8 @@ async function getTrack(slug: string) {
   })
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params
   const track = await getTrack(params.slug)
   if (!track?.isPublished) return { title: 'Audio not available', robots: { index: false } }
 
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ListenPage({ params }: Props) {
+export default async function ListenPage(props: Props) {
+  const params = await props.params
   const track = await getTrack(params.slug)
   if (!track) notFound()
 

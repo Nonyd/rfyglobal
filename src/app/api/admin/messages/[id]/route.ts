@@ -19,12 +19,12 @@ function escapeHtml(text: string) {
     .replace(/"/g, '&quot;')
 }
 
-export async function GET(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'messages')
   if (denied) return denied
 
-  const id = await paramId(ctx.params)
+  const id = await paramId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
   const thread = await db.messageThread.findUnique({
@@ -76,7 +76,7 @@ export async function GET(_req: NextRequest, ctx: { params: { id: string } | Pro
   return NextResponse.json(thread)
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     if (req.headers.get('X-HTTP-Method-Override') === 'DELETE') {
       return DELETE(req, ctx)
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest, ctx: { params: { id: string } | Pro
     const denied = await forbidUnlessCanAccess(session, 'messages')
     if (denied) return denied
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     const thread = await db.messageThread.findUnique({
@@ -166,13 +166,13 @@ export async function POST(req: NextRequest, ctx: { params: { id: string } | Pro
   }
 }
 
-export async function DELETE(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     const session = await auth()
     const denied = await forbidUnlessCanAccess(session, 'messages')
     if (denied) return denied
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     await db.messageThread.delete({ where: { id } })

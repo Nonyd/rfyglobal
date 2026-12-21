@@ -5,11 +5,12 @@ import { QuickActions } from '@/components/admin/QuickActions'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminHomePage({
-  searchParams,
-}: {
-  searchParams?: { unauthorized?: string }
-}) {
+export default async function AdminHomePage(
+  props: {
+    searchParams?: Promise<{ unauthorized?: string }>
+  }
+) {
+  const searchParams = await props.searchParams
   const session = await auth()
   const isSuperAdmin = session?.user?.role === 'SUPER_ADMIN'
   const unauthorized = searchParams?.unauthorized === '1'

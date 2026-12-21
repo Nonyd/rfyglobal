@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(
   req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   try {
     if (req.headers.get('X-HTTP-Method-Override') === 'DELETE') {
@@ -28,7 +28,7 @@ export async function POST(
     const denied = await forbidUnlessCanAccess(sessionUser, 'live-chat')
     if (denied) return denied
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     const chatSession = await db.liveChatSession.findUnique({
@@ -106,14 +106,14 @@ export async function POST(
 
 export async function DELETE(
   _req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   try {
     const sessionUser = await auth()
     const denied = await forbidUnlessCanAccess(sessionUser, 'live-chat')
     if (denied) return denied
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     await db.liveChatSession.delete({ where: { id } })

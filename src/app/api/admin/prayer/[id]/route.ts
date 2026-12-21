@@ -23,14 +23,14 @@ function escapeHtml(text: string) {
 
 export async function PATCH(
   req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth()
     const denied = await forbidUnlessCanAccess(session, 'prayer')
     if (denied) return denied
 
-    const id = await prayerId(ctx.params)
+    const id = await prayerId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
 
     const body = await req.json().catch(() => null)
@@ -136,20 +136,20 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  ctx: { params: { id: string } | Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'prayer')
   if (denied) return denied
 
-  const id = await prayerId(ctx.params)
+  const id = await prayerId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
 
   await db.prayerRequest.delete({ where: { id } })
   return NextResponse.json({ success: true })
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const methodOverride = req.headers.get('X-HTTP-Method-Override')
   if (methodOverride === 'DELETE') return DELETE(req, ctx)
   if (methodOverride === 'PATCH') return PATCH(req, ctx)

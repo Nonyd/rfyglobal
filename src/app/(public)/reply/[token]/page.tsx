@@ -8,11 +8,12 @@ export const metadata = {
   robots: { index: false },
 }
 
-export default async function ReplyPage({
-  params,
-}: {
-  params: { token: string }
-}) {
+export default async function ReplyPage(
+  props: {
+    params: Promise<{ token: string }>
+  }
+) {
+  const params = await props.params
   const thread = await db.messageThread.findUnique({
     where: { replyToken: params.token },
     include: {

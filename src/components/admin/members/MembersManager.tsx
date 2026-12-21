@@ -188,6 +188,7 @@ export function MembersManager({ initialMembers, total, extraFields: initialFiel
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a file download, not a page */}
           <a
             href="/api/join/members?format=csv"
             className="flex items-center gap-2 px-4 py-2.5 font-body text-sm border transition-all"

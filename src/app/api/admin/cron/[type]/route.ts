@@ -5,7 +5,8 @@ import { sendEventReminderEmails } from '@/lib/emails/event-reminder'
 
 export const runtime = 'nodejs'
 
-export async function POST(req: NextRequest, { params }: { params: { type: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ type: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

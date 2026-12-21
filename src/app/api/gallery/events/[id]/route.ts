@@ -6,10 +6,8 @@ import { logActivity } from '@/lib/activity'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { id: string } },
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   const event = await db.galleryEvent.findUnique({
     where: { id: params.id },
@@ -31,10 +29,8 @@ export async function GET(
   return NextResponse.json(images)
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -67,10 +63,8 @@ export async function PATCH(
   return NextResponse.json(event)
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -94,7 +88,7 @@ export async function DELETE(
 
 export async function POST(
   req: NextRequest,
-  ctx: { params: { id: string } },
+  ctx: { params: Promise<{ id: string }> },
 ) {
   const methodOverride = req.headers.get('X-HTTP-Method-Override')
   if (methodOverride === 'DELETE') return DELETE(req, ctx)

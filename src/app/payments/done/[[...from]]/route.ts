@@ -6,7 +6,8 @@ export const dynamic = 'force-dynamic'
  * Where RollaPay's page lands after paying inside our pay panel: it tells the panel to check. Nothing is settled
  * here. Opened on its own (a bank's page that left the frame), it goes to the page that checks the payment.
  */
-export function GET(request: Request, { params }: { params: { from?: string[] } }) {
+export async function GET(request: Request, props: { params: Promise<{ from?: string[] }> }) {
+  const params = await props.params
   const [kind, slug = ''] = params.from ?? []
   const page = kind === 'events' && /^[\w-]+$/.test(slug) ? `/events/${slug}/verify` : '/partner/verify'
   const reference = (new URL(request.url).searchParams.get('reference') ?? '').replace(/[^\w-]/g, '').slice(0, 80)

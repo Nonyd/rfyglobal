@@ -6,11 +6,11 @@ import { UpdateFormSchema } from '@/lib/validations/form'
 
 export const runtime = 'nodejs'
 
-export async function GET(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const id = await paramId(ctx.params)
+  const id = await paramId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
   const form = await db.form.findUnique({
@@ -22,11 +22,11 @@ export async function GET(_req: NextRequest, ctx: { params: { id: string } | Pro
   return NextResponse.json(form)
 }
 
-export async function PATCH(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const id = await paramId(ctx.params)
+  const id = await paramId(await ctx.params)
   if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
   const existing = await db.form.findUnique({ where: { id } })
@@ -89,12 +89,12 @@ export async function PATCH(req: NextRequest, ctx: { params: { id: string } | Pr
   return NextResponse.json(updated)
 }
 
-export async function DELETE(_req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     const session = await auth()
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const id = await paramId(ctx.params)
+    const id = await paramId(await ctx.params)
     if (!id) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
     const existing = await db.form.findUnique({ where: { id } })
@@ -110,7 +110,7 @@ export async function DELETE(_req: NextRequest, ctx: { params: { id: string } | 
   }
 }
 
-export async function POST(req: NextRequest, ctx: { params: { id: string } | Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const methodOverride = req.headers.get('X-HTTP-Method-Override')
   if (methodOverride === 'DELETE') return DELETE(req, ctx)
   if (methodOverride === 'PATCH') return PATCH(req, ctx)

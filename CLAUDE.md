@@ -9,7 +9,10 @@ YouTube "Past Editions" archive (`/live`).
 
 ## Stack
 
-- Next.js 14.2 (App Router), TypeScript, Tailwind, GSAP (+ framer-motion)
+- Next.js 15.5 (App Router), React 19, TypeScript, Tailwind, GSAP (+ framer-motion)
+- `params`, `searchParams`, `cookies()` and `headers()` are promises: always `await` them. `ssr: false` only works in a client
+  component (see `ConfessionPageLoader`). Keep `htmlLimitedBots: /.*/` in `next.config.mjs`: it keeps titles and descriptions in
+  `<head>` for AI crawlers. Keep the webpack external for `@resvg/resvg-js`, and `sharp` at 0.35.5 or newer.
 - Prisma 5 + PostgreSQL (39 models, `prisma/schema.prisma`; **no `prisma/migrations/`** — schema is applied with `db push`)
 - NextAuth v5 beta, credentials provider, JWT sessions. Edge-safe split: `src/lib/auth.config.ts` (no DB, used by
   middleware) + `src/lib/auth.ts` (adds credentials provider + DB role lookup). `trustHost: true`.

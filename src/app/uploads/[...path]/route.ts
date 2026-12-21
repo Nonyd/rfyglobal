@@ -89,10 +89,12 @@ async function serve(req: NextRequest, segments: string[], headOnly: boolean) {
   return new NextResponse(stream, { status, headers })
 }
 
-export async function GET(req: NextRequest, { params }: { params: { path: string[] } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params
   return serve(req, params.path, false)
 }
 
-export async function HEAD(req: NextRequest, { params }: { params: { path: string[] } }) {
+export async function HEAD(req: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params
   return serve(req, params.path, true)
 }

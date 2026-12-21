@@ -7,8 +7,9 @@ export const runtime = 'nodejs'
 
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: { id: string; registrationId: string } },
+  props: { params: Promise<{ id: string; registrationId: string }> }
 ) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -39,7 +40,7 @@ export async function DELETE(
 
 export async function POST(
   req: NextRequest,
-  ctx: { params: { id: string; registrationId: string } },
+  ctx: { params: Promise<{ id: string; registrationId: string }> },
 ) {
   if (req.headers.get('X-HTTP-Method-Override') === 'DELETE') {
     return DELETE(req, ctx)

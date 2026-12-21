@@ -13,10 +13,10 @@ async function tokenFromParams(params: { sessionToken: string } | Promise<{ sess
 
 export async function GET(
   req: NextRequest,
-  ctx: { params: { sessionToken: string } | Promise<{ sessionToken: string }> },
+  ctx: { params: Promise<{ sessionToken: string }> },
 ) {
   try {
-    const sessionToken = await tokenFromParams(ctx.params)
+    const sessionToken = await tokenFromParams(await ctx.params)
     const session = await db.liveChatSession.findUnique({
       where: { sessionToken },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
@@ -41,10 +41,10 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  ctx: { params: { sessionToken: string } | Promise<{ sessionToken: string }> },
+  ctx: { params: Promise<{ sessionToken: string }> },
 ) {
   try {
-    const sessionToken = await tokenFromParams(ctx.params)
+    const sessionToken = await tokenFromParams(await ctx.params)
     const session = await db.liveChatSession.findUnique({
       where: { sessionToken },
     })

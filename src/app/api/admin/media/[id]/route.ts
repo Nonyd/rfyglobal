@@ -8,9 +8,10 @@ import { deleteFromStorage } from '@/lib/upload-storage'
 
 export const runtime = 'nodejs'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
-export async function PATCH(req: NextRequest, { params }: Ctx) {
+export async function PATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'media')
   if (denied) return denied
@@ -39,7 +40,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   return NextResponse.json(track)
 }
 
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+export async function DELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params
   const session = await auth()
   const denied = await forbidUnlessCanAccess(session, 'media')
   if (denied) return denied

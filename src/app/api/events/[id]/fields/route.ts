@@ -29,7 +29,8 @@ const PostBodySchema = z.object({
   options: z.array(z.string()).optional(),
 })
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
 
   const event = await db.event.findFirst({
@@ -53,7 +54,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   return NextResponse.json(fields)
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await auth()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
